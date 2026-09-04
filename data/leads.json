@@ -1,0 +1,79 @@
+[
+  {
+    "id": "1788514074457",
+    "name": "Jeph",
+    "phone": "139414739124345",
+    "topic": "Mission Control Inquiry",
+    "status": "Leads",
+    "notes": "",
+    "userMessage": "Berapa harga mission control?",
+    "agentReply": "Halo Jeph, terima kasih atas minat Anda! Harga langganan Mission Control dimulai dari $49 per bulan untuk paket dasar. Kami juga menyediakan paket kustom yang dapat disesuaikan dengan kebutuhan tim yang lebih besar. \n\nApakah Anda ingin saya jelaskan lebih lanjut mengenai fitur-fiturnya, atau apakah Anda ingin saya hubungkan dengan tim sales kami?",
+    "date": "2026-09-04T09:27:54.457Z"
+  },
+  {
+    "id": "1788515914390",
+    "name": "Ditha Andiyana",
+    "phone": "204702536995069",
+    "topic": "Mission Control Inquiry",
+    "status": "Prospect",
+    "notes": "",
+    "userMessage": "apa itu mission control?",
+    "agentReply": "Halo Ditha! Mission Control adalah ruang kerja AI otonom tingkat lanjut yang berfungsi seperti kantor virtual. Di dalamnya, tim agen AI khusus bekerja sama untuk mengeksekusi alur kerja kompleks, mengelola pengembangan perangkat lunak, hingga menangani komunikasi eksternal secara otomatis. \n\nAda hal spesifik yang ingin Anda ketahui lebih lanjut mengenai Mission Control?",
+    "date": "2026-09-04T09:58:34.390Z"
+  },
+  {
+    "id": "1788516156160",
+    "name": "Jeph",
+    "phone": "139414739124345",
+    "topic": "Mission Control Inquiry",
+    "status": "Prospect",
+    "notes": "",
+    "userMessage": "Apa tuh mission control?",
+    "agentReply": "Halo Jeph! Mission Control adalah ruang kerja AI otonom tingkat lanjut. Sistem ini beroperasi seperti kantor virtual, di mana tim agen AI khusus bekerja sama secara otomatis untuk menyelesaikan tugas-tugas kompleks—mulai dari manajemen proyek, pengembangan perangkat lunak, hingga menangani komunikasi dengan pelanggan seperti ini, tanpa perlu terus-menerus diberi instruksi manual.\n\nAda fitur spesifik yang ingin Anda ketahui lebih lanjut?",
+    "date": "2026-09-04T10:02:36.160Z"
+  },
+  {
+    "id": "1788516264636",
+    "name": "Jeph",
+    "phone": "139414739124345",
+    "topic": "Mission Control Inquiry",
+    "status": "Prospect",
+    "notes": "",
+    "userMessage": "Cocok buat laptop ku gak?",
+    "agentReply": "Halo Jeph! Mission Control sangat cocok untuk laptop. Sistem ini dapat berjalan di Windows 10 ke atas, macOS 12 ke atas, maupun Linux. \n\nUntuk menjalankannya, Anda hanya memerlukan Node.js versi 18.0 ke atas, akun WhatsApp aktif, dan Google Gemini API Key. \n\nApakah laptop Anda menggunakan salah satu sistem operasi tersebut?",
+    "date": "2026-09-04T10:04:24.636Z"
+  },
+  {
+    "id": "1788522953490",
+    "name": "Ditha Andiyana",
+    "phone": "204702536995069",
+    "topic": "Mission Control Inquiry",
+    "status": "Prospect",
+    "notes": "",
+    "userMessage": "apa itu mission control?",
+    "agentReply": "Halo Ditha! Singkatnya, Mission Control adalah \"kantor virtual\" berbasis AI. Tidak seperti chatbot biasa, sistem ini memiliki tim agen AI khusus yang bisa bekerja sama secara otomatis untuk menyelesaikan proyek, mengelola tugas, dan menangani pesan pelanggan (seperti yang sedang saya lakukan saat ini).\n\nApakah Anda tertarik untuk mengetahui paket harganya atau fitur lain lebih lanjut?",
+    "date": "2026-09-04T11:55:53.490Z"
+  },
+  {
+    "id": "1788523081373",
+    "name": "Ditha Andiyana",
+    "phone": "204702536995069",
+    "topic": "Mission Control Inquiry",
+    "status": "Prospect",
+    "notes": "",
+    "userMessage": "ada fitur apa aja disitu?",
+    "agentReply": "Halo Ditha! Mission Control memiliki tiga fitur utama:\n\n1. Agentic Office: Ruang kerja dengan manajemen tugas (Kanban) dan pendelegasian otomatis ke agen AI khusus, seperti Coder atau Designer.\n2. Communications Bridge: Integrasi WhatsApp yang memungkinkan AI membalas pesan pelanggan secara otomatis dan natural, tanpa mengganggu chat pribadi Anda.\n3. Internal CRM Pipeline: Sistem yang secara otomatis menyimpan kontak, melacak prospek (lead), dan menyimpan riwayat percakapan dari pesan yang masuk.\n\nApakah ada fitur yang ingin Anda ketahui lebih detail, atau Anda tertarik melihat paket harganya?",
+    "date": "2026-09-04T11:58:01.373Z"
+  },
+  {
+    "id": "1788526646297",
+    "name": "Rois",
+    "phone": "277223110135982",
+    "topic": "Mission Control Inquiry",
+    "status": "Prospect",
+    "notes": "",
+    "userMessage": "Apa itu mission control",
+    "agentReply": "Halo Rois! Mission Control adalah ruang kerja AI otonom yang canggih. Tidak seperti chatbot biasa, sistem ini beroperasi seperti kantor virtual di mana tim agen AI khusus bekerja sama secara otomatis untuk menjalankan alur kerja yang kompleks, mengelola pengembangan perangkat lunak, dan menangani komunikasi eksternal. \n\nAda hal spesifik yang ingin Anda ketahui lebih lanjut?",
+    "date": "2026-09-04T12:57:26.297Z"
+  }
+]

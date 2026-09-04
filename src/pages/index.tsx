@@ -1,5 +1,5 @@
 import { getInitialAgents, teamConfig, TeamMember } from '../config/teamConfig';
-import { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import type { NextPage } from 'next';
 import Head from 'next/head';
 import { executeAgentCommand } from '@/lib/agentExecutor';
@@ -441,7 +441,7 @@ const MissionControl: NextPage = () => {
   
 
 
-  const [currentView, setCurrentView] = useState<'tasks' | 'office' | 'team'>('tasks');
+  const [currentView, setCurrentView] = useState<'tasks' | 'office' | 'team' | 'extensions'>('tasks');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isTeamModalOpen, setIsTeamModalOpen] = useState(false);
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
@@ -741,6 +741,12 @@ const MissionControl: NextPage = () => {
               profiles={agentProfiles} 
               onEditRoleCard={(id) => { setSelectedAgentId(id); setIsTeamModalOpen(true); }} 
             />
+          ) : currentView === 'extensions' ? (
+            <ExtensionsView />
+          ) : currentView === 'crm' ? (
+            <CRMView />
+          ) : currentView === 'memory' ? (
+            <MemoryView />
           ) : (
           <OfficeView 
             tasks={tasks} setTasks={setTasks} 
@@ -1166,6 +1172,8 @@ const Sidebar = ({ isOpen, setIsOpen, currentView, setCurrentView, notifications
     { name: 'Office', icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' },
     { name: 'Team', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0' },
     { name: 'System', icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z' },
+    { name: 'Extensions', icon: 'M13 10V3L4 14h7v7l9-11h-7z' },
+    { name: 'CRM', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z' },
     { name: 'Radar', icon: 'M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093v1.278m0 2.222H11m5.4-10.8a9 9 0 10-10.8 10.8M12 21a9 9 0 100-18 9 9 0 000 18z' },
     { name: 'Factory', icon: 'M19 21V10l-2.5-2.5M10 21v-4a2 2 0 012-2h2a2 2 0 012 2v4M14 11h2.5M10 11h2.5M19 21H5a2 2 0 01-2-2V9a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2z' },
     { name: 'Pipeline', icon: 'M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4' },
@@ -1192,7 +1200,7 @@ const Sidebar = ({ isOpen, setIsOpen, currentView, setCurrentView, notifications
             <div 
               key={item.name} 
               onClick={() => {
-                if (viewName === 'tasks' || viewName === 'office' || viewName === 'team') {
+                if (viewName === 'tasks' || viewName === 'office' || viewName === 'team' || viewName === 'extensions' || viewName === 'crm' || viewName === 'memory') {
                   setCurrentView(viewName as any);
                 } else {
                   setCurrentView('tasks');
@@ -2128,6 +2136,8 @@ const OfficeView = ({
   addLiveActivity: (agentName: string, text: string, type: 'activity' | 'comment' | 'status_change' | 'delegated') => void;
   agentProfiles: Record<string, TeamMember>;
 }) => {
+  const [directTarget, setDirectTarget] = useState<string>('Leo');
+  const [activeTabCat, setActiveTabCat] = useState<'Teams'|'Agents'>('Teams');
   const chatEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -2219,7 +2229,7 @@ const OfficeView = ({
     }
     
     if (!targetAgent) {
-      targetAgent = 'Leo';
+      targetAgent = directTarget;
     }
     if (targetAgent && taskText) {
       assignTaskToAgent(targetAgent, taskText);
@@ -2234,7 +2244,7 @@ const OfficeView = ({
     const isTask = isTaskRequest(taskText);
     
     // Always append the user's message to the chat
-    setMessages(prev => [...prev, { sender: 'User', text: taskText, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }]);
+    setMessages(prev => [...prev, { sender: 'User', text: taskText, recipient: agentName, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }]);
     
     let taskId;
     if (isTask && agentName !== 'Leo') {
@@ -2275,106 +2285,422 @@ const OfficeView = ({
       </div>
 
       {/* Right Sidebar Panel */}
-      <div className={`bg-[#0c0a08] border border-[#2c2618] rounded-2xl flex flex-col shadow-2xl max-h-[calc(100vh-4rem)] overflow-hidden transition-all duration-300 ${isChatExpanded ? 'flex-1 min-w-full' : 'flex-[1.2] min-w-[380px]'}`}>
+      <div className={`bg-[#0c0a08] border border-[#2c2618] rounded-2xl flex shadow-2xl max-h-[calc(100vh-4rem)] overflow-hidden transition-all duration-300 ${isChatExpanded ? 'flex-1 min-w-full' : 'flex-[1.2] min-w-[380px]'}`}>
         
-        {/* Header */}
-        <div className="flex border-b border-[#2c2618] bg-[#100e0a] items-center">
-          <button 
-             onClick={() => setIsChatExpanded(!isChatExpanded)}
-             className="px-3 py-3 border-r border-[#2c2618] hover:bg-[#2c2618]/50 text-[#e8b040] font-bold transition-colors"
-             title={isChatExpanded ? 'Collapse Chat' : 'Expand Multi-Agent View'}
-          >
-             {isChatExpanded ? '>' : '<'}
-          </button>
-          <div className="flex-1 py-3 px-4 text-xs font-bold text-[#e8b040] flex items-center space-x-2">
-            <span className="w-2 h-2 rounded-full bg-[#8aac5a] animate-pulse"></span>
-            <span>Agentic Office</span>
+        {/* Main Chat Area */}
+        <div className="flex-1 flex flex-col min-w-0 border-r border-[#2c2618]">
+          {/* Header with Top Tabs */}
+          <div className="flex border-b border-[#2c2618] bg-[#100e0a] items-center overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
+            <button 
+               onClick={() => setIsChatExpanded(!isChatExpanded)}
+               className="px-3 py-3 border-r border-[#2c2618] hover:bg-[#2c2618]/50 text-[#e8b040] font-bold transition-colors shrink-0"
+               title={isChatExpanded ? 'Collapse Chat' : 'Expand Multi-Agent View'}
+            >
+               {isChatExpanded ? '>' : '<'}
+            </button>
+            
+            <div className="flex-1 flex overflow-x-auto items-center" style={{ scrollbarWidth: 'none' }}>
+              {activeTabCat === 'Teams' ? (
+                <>
+                  {['Leo', 'Ava'].map(t => (
+                    <button key={t} onClick={() => setDirectTarget(t)} className={`px-4 py-3 text-xs font-bold transition-colors whitespace-nowrap border-r border-[#2c2618]/50 flex items-center space-x-2 ${directTarget === t ? 'text-[#e8b040] bg-[#1a1610] border-b-2 border-b-[#e8b040]' : 'text-[#6a5c40] hover:text-[#c4b894] hover:bg-[#1a1610] border-b-2 border-b-transparent'}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${t === 'Leo' ? 'bg-indigo-500' : 'bg-pink-500'}`}></span>
+                      <span>{t === 'Leo' ? 'Engineering Team' : 'Comms Team'}</span>
+                    </button>
+                  ))}
+                </>
+              ) : (
+                <>
+                  {['Alex', 'Mia', 'Sam', 'Kai', 'Nora'].map(t => (
+                    <button key={t} onClick={() => setDirectTarget(t)} className={`px-4 py-3 text-xs font-bold transition-colors whitespace-nowrap border-r border-[#2c2618]/50 flex items-center space-x-2 ${directTarget === t ? 'text-[#e8b040] bg-[#1a1610] border-b-2 border-b-[#e8b040]' : 'text-[#6a5c40] hover:text-[#c4b894] hover:bg-[#1a1610] border-b-2 border-b-transparent'}`}>
+                      <span>{t}</span>
+                    </button>
+                  ))}
+                </>
+              )}
+            </div>
           </div>
-        </div>
 
-        {isChatExpanded ? (
-          <div className="flex-1 flex overflow-x-auto overflow-y-hidden bg-[#0c0a08]">
-             <AgentPane agentName="Leo (Team Leader)" messages={messages.filter((m: any) => m.sender === 'User' || m.sender === 'user' || m.sender === 'Leo' || m.sender === 'leo' || m.sender === 'System')} />
-             <AgentPane agentName="Alex (Coder)" messages={messages.filter((m: any) => m.recipient === 'alex' || m.sender === 'alex')} />
-             <AgentPane agentName="Mia (Designer)" messages={messages.filter((m: any) => m.recipient === 'mia' || m.sender === 'mia')} />
-             <AgentPane agentName="Sam (Product)" messages={messages.filter((m: any) => m.recipient === 'sam' || m.sender === 'sam')} />
-          </div>
-        ) : (
-          <div ref={chatContainerRef} className="flex-1 overflow-y-auto p-4 flex flex-col gap-4 custom-scrollbar">
-            {messages.length === 0 ? (
-              <div className="text-[#6a5c40] text-sm text-center mt-10">
-                Terminal ready.
-              </div>
-            ) : (
-              // In collapsed mode, only show messages involving Leo, System, or the User
-              messages.filter((m: any) => m.sender === 'User' || m.sender === 'user' || m.sender === 'Leo' || m.sender === 'leo' || m.sender === 'System').map((msg: any, idx: number) => {
-                const isUser = msg.sender === 'User' || msg.sender === 'user';
-                const isSystem = msg.sender === 'System';
-                let displayName = msg.sender;
-                if (msg.sender === 'Leo' || msg.sender === 'leo') displayName = 'Leo (Team Leader)';
-                
-                if (isSystem) {
+          {isChatExpanded ? (
+            <div className="flex-1 flex overflow-x-auto overflow-y-hidden bg-[#0c0a08]">
+               <AgentPane agentName="Leo (Team Leader)" messages={messages.filter((m: any) => m.sender === 'User' || m.sender === 'user' || m.sender === 'Leo' || m.sender === 'leo' || m.sender === 'System')} />
+               <AgentPane agentName="Alex (Coder)" messages={messages.filter((m: any) => m.recipient === 'alex' || m.sender === 'alex')} />
+               <AgentPane agentName="Mia (Designer)" messages={messages.filter((m: any) => m.recipient === 'mia' || m.sender === 'mia')} />
+               <AgentPane agentName="Sam (Product)" messages={messages.filter((m: any) => m.recipient === 'sam' || m.sender === 'sam')} />
+            </div>
+          ) : (
+            <div ref={chatContainerRef} className="flex-1 overflow-y-auto p-4 flex flex-col gap-4 custom-scrollbar">
+              {messages.length === 0 ? (
+                <div className="text-[#6a5c40] text-sm text-center mt-10">
+                  Terminal ready.
+                </div>
+              ) : (
+                messages.filter((m: any) => m.sender === 'System' || (m.sender === 'User' && m.recipient === directTarget) || (m.sender === 'user' && m.recipient === directTarget) || m.sender.toLowerCase() === directTarget.toLowerCase() || (m.sender === 'User' && !m.recipient && directTarget === 'Leo')).map((msg: any, idx: number) => {
+                  const isUser = msg.sender === 'User' || msg.sender === 'user';
+                  const isSystem = msg.sender === 'System';
+                  let displayName = msg.sender;
+                  
+                  if (isSystem) {
+                    return (
+                      <div key={idx} className="flex flex-col bg-[#100e0a] border border-[#2c2618] p-3 rounded-lg">
+                        <span className="font-bold text-[#e8b040] mb-1 text-xs">
+                          {displayName} <span className="text-[#6a5c40] font-normal text-[10px] ml-1">{msg.time}</span>
+                        </span>
+                        <div className="text-[#e0d8c4] text-sm leading-relaxed font-mono whitespace-pre-wrap">
+                          {msg.text}
+                        </div>
+                      </div>
+                    );
+                  }
+
                   return (
-                    <div key={idx} className="flex flex-col bg-[#100e0a] border border-[#2c2618] p-3 rounded-lg">
+                    <div key={idx} className={`flex flex-col max-w-[85%] ${isUser ? 'self-end items-end' : 'self-start items-start'}`}>
                       <span className="font-bold text-[#e8b040] mb-1 text-xs">
                         {displayName} <span className="text-[#6a5c40] font-normal text-[10px] ml-1">{msg.time}</span>
                       </span>
-                      <div className="text-[#e0d8c4] text-sm leading-relaxed font-mono whitespace-pre-wrap">
+                      <div className={`p-3 text-sm leading-relaxed font-mono whitespace-pre-wrap ${isUser ? 'bg-[#3b2d1d] text-[#e0d8c4] rounded-2xl rounded-br-sm' : 'bg-[#100e0a] border border-[#2c2618] text-[#e0d8c4] rounded-2xl rounded-bl-sm'}`}>
                         {msg.text}
                       </div>
                     </div>
                   );
-                }
+                })
+              )}
+              <div ref={chatEndRef} />
+            </div>
+          )}
 
-                return (
-                  <div key={idx} className={`flex flex-col max-w-[85%] ${isUser ? 'self-end items-end' : 'self-start items-start'}`}>
-                    <span className="font-bold text-[#e8b040] mb-1 text-xs">
-                      {displayName} <span className="text-[#6a5c40] font-normal text-[10px] ml-1">{msg.time}</span>
-                    </span>
-                    <div className={`p-3 text-sm leading-relaxed font-mono whitespace-pre-wrap ${isUser ? 'bg-[#3b2d1d] text-[#e0d8c4] rounded-2xl rounded-br-sm' : 'bg-[#100e0a] border border-[#2c2618] text-[#e0d8c4] rounded-2xl rounded-bl-sm'}`}>
-                      {msg.text}
-                    </div>
-                  </div>
-                );
-              })
+          {/* Input Area */}
+          <div className="p-4 bg-[#100e0a] border-t border-[#2c2618]">
+            <form onSubmit={handleSendMessage} className="flex gap-2 border border-[#2c2618] rounded bg-[#0c0a08]">
+              <span className="pl-3 py-2 text-[#e8b040] text-sm font-bold">&gt;</span>
+              <textarea 
+                value={inputText}
+                onChange={e => {
+                  setInputText(e.target.value);
+                  e.target.style.height = 'auto';
+                  e.target.style.height = Math.min(e.target.scrollHeight, 80) + 'px';
+                }}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    if (inputText.trim()) {
+                       handleSendMessage(e as any);
+                       e.currentTarget.style.height = 'auto';
+                    }
+                  }
+                }}
+                placeholder="Enter a prompt..." 
+                className="flex-1 bg-transparent px-2 py-2 text-sm text-[#e0d8c4] focus:outline-none font-mono resize-none"
+                rows={1}
+                style={{ minHeight: '32px', maxHeight: '80px', overflowY: 'auto' }}
+              />
+              <button type="submit" className="text-[#6a5c40] px-3 py-2 text-xs font-bold hover:text-[#e8b040] transition-colors">
+                RUN
+              </button>
+            </form>
+          </div>
+        </div>
+        
+        {/* Vertical Tabs on the Right Side */}
+        <div className="w-10 bg-[#0c0a08] flex flex-col items-center py-4 gap-6 shrink-0">
+           <button 
+             onClick={() => { setActiveTabCat('Agents'); setDirectTarget('Alex'); }} 
+             className={`rotate-180 [writing-mode:vertical-rl] px-2 py-4 text-xs font-bold tracking-widest rounded-md whitespace-nowrap transition-colors ${activeTabCat === 'Agents' ? 'bg-[#1a1610] text-[#e8b040] shadow-inner' : 'text-[#6a5c40] hover:text-[#c4b894]'}`}
+           >
+             AGENTS
+           </button>
+           <button 
+             onClick={() => { setActiveTabCat('Teams'); setDirectTarget('Leo'); }} 
+             className={`rotate-180 [writing-mode:vertical-rl] px-2 py-4 text-xs font-bold tracking-widest rounded-md whitespace-nowrap transition-colors ${activeTabCat === 'Teams' ? 'bg-[#1a1610] text-[#e8b040] shadow-inner' : 'text-[#6a5c40] hover:text-[#c4b894]'}`}
+           >
+             TEAM
+           </button>
+
+        </div>
+
+      </div>
+    </div>
+  );
+};
+
+
+const ExtensionsView = () => {
+  const [waStatus, setWaStatus] = useState<string>('connecting');
+  const [qrCode, setQrCode] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchStatus = async () => {
+      try {
+        const res = await fetch('http://localhost:3001/api/wa/status');
+        const data = await res.json();
+        setWaStatus(data.status);
+        setQrCode(data.qr);
+      } catch (e) {
+        setWaStatus('disconnected');
+        setQrCode(null);
+      }
+    };
+    fetchStatus();
+    const interval = setInterval(fetchStatus, 3000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleLogout = async () => {
+    try {
+      await fetch('http://localhost:3001/api/wa/logout', { method: 'POST' });
+      setWaStatus('logged_out');
+      setQrCode(null);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleReconnect = async () => {
+    try {
+      setWaStatus('connecting');
+      await fetch('http://localhost:3001/api/wa/reconnect', { method: 'POST' });
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleStartDaemon = async () => {
+    try {
+      setWaStatus('connecting');
+      await fetch('/api/wa-daemon', { 
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'start' })
+      });
+    } catch (e) {
+      console.error(e);
+      setWaStatus('disconnected');
+    }
+  };
+
+  return (
+    <div className="flex-1 flex flex-col items-center justify-center p-8 bg-[#0c0a08] w-full h-full">
+      <div className="bg-[#121214] border border-[#2c2618] rounded-2xl p-8 max-w-md w-full shadow-2xl flex flex-col items-center">
+        <div className="w-16 h-16 rounded-2xl bg-green-500/10 flex items-center justify-center mb-6">
+           <svg className="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+        </div>
+        
+        <h2 className="text-2xl font-bold text-[#e0d8c4] mb-2">WhatsApp Bridge</h2>
+        <p className="text-[#8c8266] text-sm text-center mb-8 font-mono">Connect Mission Control to WhatsApp via Baileys. Managed by the Comms Team.</p>
+
+        {waStatus === 'connected' ? (
+          <div className="flex flex-col items-center w-full">
+            <div className="bg-green-500/10 border border-green-500/20 text-green-400 px-4 py-2 rounded-lg text-sm font-bold flex items-center space-x-2 mb-6 w-full justify-center">
+              <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+              <span>Connected & Active</span>
+            </div>
+            <button onClick={handleLogout} className="w-full bg-[#1a1610] hover:bg-[#2c2618] border border-[#2c2618] text-[#c85a4a] font-bold py-3 rounded-xl transition-colors">
+              Disconnect Session
+            </button>
+          </div>
+        ) : waStatus === 'qr_ready' && qrCode ? (
+          <div className="flex flex-col items-center w-full">
+            <div className="bg-white p-4 rounded-xl mb-6 shadow-xl">
+              <img src={qrCode} alt="WhatsApp QR Code" className="w-48 h-48" />
+            </div>
+            <p className="text-[#e8b040] text-sm font-bold mb-2 animate-pulse">Scan with WhatsApp</p>
+            <p className="text-[#6a5c40] text-xs text-center">Open WhatsApp on your phone, tap Menu or Settings and select Linked Devices.</p>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center w-full">
+            <div className="w-48 h-48 border-2 border-dashed border-[#2c2618] rounded-xl flex items-center justify-center mb-6 bg-[#0c0a08]">
+               {waStatus === 'disconnected' ? (
+                 <span className="text-[#c85a4a] text-sm font-bold">Bridge Offline</span>
+               ) : waStatus === 'logged_out' ? (
+                 <span className="text-[#8c8266] text-sm font-bold">Session Ended</span>
+               ) : (
+                 <span className="text-[#e8b040] text-sm font-bold animate-pulse">Initializing...</span>
+               )}
+            </div>
+            {waStatus === 'disconnected' ? (
+              <button onClick={handleStartDaemon} className="w-full bg-[#8aac5a] hover:bg-[#72924a] text-[#100e0a] font-bold py-3 rounded-xl transition-colors">
+                Start WhatsApp Bridge
+              </button>
+            ) : waStatus === 'logged_out' ? (
+              <button onClick={handleReconnect} className="w-full bg-[#e8b040] hover:bg-[#c89838] text-[#100e0a] font-bold py-3 rounded-xl transition-colors">
+                Generate New QR Code
+              </button>
+            ) : (
+              <p className="text-[#6a5c40] text-xs text-center">Starting Baileys socket...</p>
             )}
-            <div ref={chatEndRef} />
           </div>
         )}
-
-        {/* Input Area */}
-        <div className="p-4 bg-[#100e0a] border-t border-[#2c2618]">
-          <form onSubmit={handleSendMessage} className="flex gap-2 border border-[#2c2618] rounded bg-[#0c0a08]">
-            <span className="pl-3 py-2 text-[#e8b040] text-sm font-bold">&gt;</span>
-            <textarea 
-              value={inputText}
-              onChange={e => {
-                setInputText(e.target.value);
-                e.target.style.height = 'auto';
-                e.target.style.height = Math.min(e.target.scrollHeight, 80) + 'px';
-              }}
-              onKeyDown={e => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  if (inputText.trim()) {
-                     handleSendMessage(e as any);
-                     e.currentTarget.style.height = 'auto';
-                  }
-                }
-              }}
-              placeholder="Enter a prompt..." 
-              className="flex-1 bg-transparent px-2 py-2 text-sm text-[#e0d8c4] focus:outline-none font-mono resize-none"
-              rows={1}
-              style={{ minHeight: '32px', maxHeight: '80px', overflowY: 'auto' }}
-            />
-            <button type="submit" className="text-[#6a5c40] px-3 py-2 text-xs font-bold hover:text-[#e8b040] transition-colors">
-              RUN
-            </button>
-          </form>
-        </div>
       </div>
     </div>
   );
 };
 
 export default MissionControl;
+
+
+
+function CRMView() {
+  const [leads, setLeads] = useState<any[]>([]);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  
+  useEffect(() => {
+    fetch('/api/crm').then(res => res.json()).then(data => setLeads(data));
+  }, []);
+
+  return (
+    <div className="text-[#e0d8c4] flex flex-col h-full overflow-hidden">
+      <header className="mb-8">
+        <h2 className="text-3xl font-bold text-[#e8b040] mb-2">CRM Pipeline</h2>
+        <p className="text-[#c4b894]">Manage incoming leads and human handoffs from the WhatsApp Bridge.</p>
+      </header>
+      
+      <div className="bg-[#1c1814] border border-[#2c241c] rounded-lg overflow-hidden flex-1 flex flex-col">
+        <div className="overflow-y-auto p-0">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-[#241c14] text-[#c4b894] sticky top-0">
+              <tr>
+                <th className="px-6 py-4 font-medium">Name</th>
+                <th className="px-6 py-4 font-medium">Topic</th>
+                <th className="px-6 py-4 font-medium">Status</th>
+                <th className="px-6 py-4 font-medium">Date</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#2c241c]">
+              {leads.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="px-6 py-8 text-center text-[#8a7c64]">
+                    No leads yet. When Ava identifies a potential client, it will appear here.
+                  </td>
+                </tr>
+              ) : (
+                leads.map(lead => (
+                  <React.Fragment key={lead.id}>
+                    <tr 
+                      onClick={() => setExpandedId(expandedId === lead.id ? null : lead.id)} 
+                      className="hover:bg-[#2a241c] transition-colors cursor-pointer"
+                    >
+                      <td className="px-6 py-4 font-medium text-[#e0d8c4]">{lead.name}</td>
+                      <td className="px-6 py-4 text-[#c4b894]">{lead.topic}</td>
+                      <td className="px-6 py-4">
+                        <span className={`px-2 py-1 rounded text-xs font-medium ${lead.status?.toLowerCase() === 'prospect' ? 'bg-[#3c2a1c] text-[#e8b040]' : lead.status?.toLowerCase() === 'leads' ? 'bg-[#1c3c24] text-[#8aac5a]' : 'bg-[#3c1c1c] text-[#e86040]'}`}>
+                          {lead.status}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-[#8a7c64]">
+                        {new Date(lead.date).toLocaleDateString()} {new Date(lead.date).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                      </td>
+                    </tr>
+                    {expandedId === lead.id && (
+                      <tr className="bg-[#181410]">
+                        <td colSpan={4} className="px-6 py-6 border-l-4 border-[#e8b040]">
+                          <div className="flex flex-col space-y-4 max-w-4xl">
+                            <div>
+                              <p className="text-xs text-[#8a7c64] font-bold uppercase mb-1">User Message</p>
+                              <div className="bg-[#241c14] p-3 rounded-lg text-[#e0d8c4] text-sm">
+                                {lead.userMessage || <span className="italic text-[#6a5c40]">No message recorded</span>}
+                              </div>
+                            </div>
+                            <div>
+                              <p className="text-xs text-[#8a7c64] font-bold uppercase mb-1">Agent Reply (Ava)</p>
+                              <div className="bg-[#1c3c24]/20 border border-[#1c3c24] p-3 rounded-lg text-[#8aac5a] text-sm whitespace-pre-wrap">
+                                {lead.agentReply || <span className="italic text-[#6a5c40]">No reply recorded</span>}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+          </div>
+  );
+}
+
+
+
+function MemoryView() {
+  const [memories, setMemories] = useState<any[]>([]);
+  const [selectedDoc, setSelectedDoc] = useState<{filename: string, content: string} | null>(null);
+  const [isLoadingDoc, setIsLoadingDoc] = useState(false);
+  
+  useEffect(() => {
+    fetch('/api/memory').then(res => res.json()).then(data => setMemories(data));
+  }, []);
+
+  const openDocument = async (filename: string) => {
+    setIsLoadingDoc(true);
+    try {
+      const res = await fetch(`/api/memory?file=${encodeURIComponent(filename)}`);
+      const data = await res.json();
+      setSelectedDoc({ filename, content: data.content });
+    } catch (e) {
+      console.error(e);
+    }
+    setIsLoadingDoc(false);
+  };
+
+  return (
+    <div className="text-[#e0d8c4] flex flex-col h-full overflow-hidden">
+      <header className="mb-8 flex justify-between items-end">
+        <div>
+          <h2 className="text-3xl font-bold text-[#e8b040] mb-2">System Memory (RAG)</h2>
+          <p className="text-[#c4b894]">Knowledge base documents for agents to reference autonomously.</p>
+        </div>
+        <button className="bg-[#e8b040] hover:bg-[#c89838] text-[#100e0a] font-bold py-2 px-6 rounded-md transition-colors flex items-center space-x-2 shadow-lg">
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4"></path></svg>
+          <span>Upload Document</span>
+        </button>
+      </header>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 overflow-y-auto pb-8">
+        {memories.map(mem => (
+          <div key={mem.id} onClick={() => openDocument(mem.filename)} className="bg-[#1c1814] border border-[#2c241c] rounded-xl p-6 hover:border-[#e8b040]/50 transition-colors cursor-pointer group shadow-md flex flex-col relative overflow-hidden">
+            {isLoadingDoc && <div className="absolute inset-0 bg-[#1c1814]/80 flex items-center justify-center"><div className="w-6 h-6 border-2 border-[#e8b040] border-t-transparent rounded-full animate-spin"></div></div>}
+            <div className="flex justify-between items-start mb-4">
+              <div className="bg-[#241c14] p-3 rounded-lg group-hover:bg-[#e8b040]/10 transition-colors">
+                <svg className="w-8 h-8 text-[#e8b040]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+              </div>
+              <span className="text-xs font-mono text-[#8a7c64] bg-[#241c14] px-2 py-1 rounded">{(mem.size / 1024).toFixed(1)} KB</span>
+            </div>
+            <h3 className="font-bold text-[#e0d8c4] mb-2 text-lg truncate" title={mem.filename}>{mem.filename}</h3>
+            <div className="mt-auto pt-4 border-t border-[#2c241c] flex justify-between items-center text-xs text-[#8a7c64]">
+              <span>Active in Brain</span>
+              <span>{new Date(mem.date).toLocaleDateString()}</span>
+            </div>
+          </div>
+        ))}
+        {memories.length === 0 && (
+          <div className="col-span-full py-12 text-center text-[#8a7c64] border-2 border-dashed border-[#2c241c] rounded-xl">
+            No documents in memory yet. Upload your first PRD or knowledge base.
+          </div>
+        )}
+      </div>
+
+      {/* Document Modal */}
+      {selectedDoc && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 md:p-8">
+          <div className="bg-[#1c1814] border border-[#2c241c] rounded-xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col">
+            <div className="flex justify-between items-center p-6 border-b border-[#2c241c] bg-[#14100c] rounded-t-xl">
+              <div className="flex items-center space-x-3">
+                <svg className="w-6 h-6 text-[#e8b040]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                <h3 className="text-xl font-bold text-[#e0d8c4]">{selectedDoc.filename}</h3>
+              </div>
+              <button onClick={() => setSelectedDoc(null)} className="text-[#8a7c64] hover:text-white transition-colors">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+              </button>
+            </div>
+            <div className="p-8 overflow-y-auto bg-[#0c0a08] flex-1 font-mono text-sm leading-relaxed text-[#c4b894] whitespace-pre-wrap">
+              {selectedDoc.content}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -24,7 +24,19 @@ export async function executeAgentCommand(
     const response = await fetch('/api/execute', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ command: taskText, agentName, sessionId, taskId, clearSession, systemPrompt: agentProfiles?.[agentName.toLowerCase()]?.systemPrompt })
+      body: JSON.stringify({ 
+        command: taskText, 
+        agentName, 
+        sessionId, 
+        taskId, 
+        clearSession, 
+        systemPrompt: (() => {
+          const profile = agentProfiles?.[agentName.toLowerCase()];
+          if (!profile) return undefined;
+          const parts = [profile.skillset, profile.personality].filter(Boolean);
+          return parts.length > 0 ? parts.join('\n\n') : (profile.systemPrompt !== 'Auto-generated' ? profile.systemPrompt : undefined);
+        })()
+      })
     });
     
     const data = await response.json();
