@@ -31,7 +31,7 @@ Message: "${safeText}"`;
     
     const triageRes = await fetch('http://localhost:3000/api/execute', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Basic YWRtaW46bWlzc2lvbmNvbnRyb2w=' },
       body: JSON.stringify({
         command: triagePrompt,
         agentName: 'Leo',
@@ -109,7 +109,7 @@ ${chatHistory}CURRENT CLIENT MESSAGE: "${safeText}"`;
 
     const replyRes = await fetch('http://localhost:3000/api/execute', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Basic YWRtaW46bWlzc2lvbmNvbnRyb2w=' },
       body: JSON.stringify({
         command: replyTask,
         agentName: 'Ava',
@@ -130,7 +130,7 @@ ${chatHistory}CURRENT CLIENT MESSAGE: "${safeText}"`;
       
       await fetch('http://localhost:3000/api/crm', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Basic YWRtaW46bWlzc2lvbmNvbnRyb2w=' },
         body: JSON.stringify({
           name: pushName,
           phone: phoneNumber,
@@ -149,7 +149,7 @@ ${chatHistory}CURRENT CLIENT MESSAGE: "${safeText}"`;
     
     await fetch('http://localhost:3001/api/wa/presence', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Basic YWRtaW46bWlzc2lvbmNvbnRyb2w=' },
       body: JSON.stringify({ jid: remoteJid, state: 'composing' })
     });
 
@@ -160,14 +160,14 @@ ${chatHistory}CURRENT CLIENT MESSAGE: "${safeText}"`;
 
     await fetch('http://localhost:3001/api/wa/presence', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Basic YWRtaW46bWlzc2lvbmNvbnRyb2w=' },
       body: JSON.stringify({ jid: remoteJid, state: 'paused' })
     });
 
     // Send actual message
     await fetch('http://localhost:3001/api/wa/send', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Basic YWRtaW46bWlzc2lvbmNvbnRyb2w=' },
       body: JSON.stringify({
         jid: remoteJid,
         text: replyText

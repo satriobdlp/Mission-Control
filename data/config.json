@@ -1,0 +1,28 @@
+{
+  "masterPassword": "new password",
+  "whatsappSecret": "admin:missioncontrol",
+  "apiKeys": [
+    {
+      "id": "1788937722682",
+      "label": "AI Studio satriodwi490",
+      "key": "AQ.Ab8RN6IQ533D7tAxO9PmsuTZeTm6jTrqgWTB0krRmI6vb17t_w",
+      "provider": "gemini",
+      "isActive": true,
+      "isMasked": true
+    }
+  ],
+  "agentsConfig": {
+    "alex": {
+      "provider": "gemini",
+      "model": "claude-opus-4-6-thinking"
+    },
+    "mia": {
+      "provider": "gemini",
+      "model": "claude-sonnet-4-6"
+    },
+    "sam": {
+      "provider": "gemini",
+      "model": "gemini-3.8-flash-high"
+    }
+  }
+}

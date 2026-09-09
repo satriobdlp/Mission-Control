@@ -75,5 +75,93 @@
     "userMessage": "Apa itu mission control",
     "agentReply": "Halo Rois! Mission Control adalah ruang kerja AI otonom yang canggih. Tidak seperti chatbot biasa, sistem ini beroperasi seperti kantor virtual di mana tim agen AI khusus bekerja sama secara otomatis untuk menjalankan alur kerja yang kompleks, mengelola pengembangan perangkat lunak, dan menangani komunikasi eksternal. \n\nAda hal spesifik yang ingin Anda ketahui lebih lanjut?",
     "date": "2026-09-04T12:57:26.297Z"
+  },
+  {
+    "id": "1788583413493",
+    "name": "Wempy G.S.",
+    "phone": "163457898918118",
+    "topic": "Mission Control Inquiry",
+    "status": "Prospect",
+    "notes": "",
+    "userMessage": "Jelaskan ke aq mengenai mission control",
+    "agentReply": "Halo Wempy! Saya Ava. Mission Control adalah ruang kerja AI otonom yang berfungsi layaknya kantor virtual. Di dalamnya, sebuah tim agen AI khusus bekerja sama secara otomatis untuk menjalankan tugas-tugas kompleks, mengelola pengembangan perangkat lunak, dan menangani komunikasi eksternal (seperti WhatsApp), sehingga Anda bisa meningkatkan produktivitas tanpa harus merekrut banyak staf manusia.\n\nApakah ada hal spesifik atau fitur tertentu yang ingin Anda ketahui lebih lanjut?",
+    "date": "2026-09-05T04:43:33.493Z"
+  },
+  {
+    "id": "1788583551655",
+    "name": "Wempy G.S.",
+    "phone": "163457898918118",
+    "topic": "Mission Control Inquiry",
+    "status": "Prospect",
+    "notes": "",
+    "userMessage": "Apa ajah fitur fi mission control",
+    "agentReply": "Halo Wempy! Ada 3 fitur utama di Mission Control:\n\n1. **Kantor Agen AI (Internal):** Manajemen tugas di mana tim AI secara otomatis membagi dan mengerjakan pekerjaan melalui agen spesialis (seperti agen programer atau desainer).\n2. **Jembatan Komunikasi (Eksternal):** Integrasi WhatsApp otomatis yang bisa menyortir niat pesan yang masuk dan membalas dengan gaya natural layaknya manusia (lengkap dengan indikator \"mengetik...\").\n3. **Sistem CRM Internal:** Perekapan kontak atau prospek dari chat WhatsApp langsung ke dalam database secara otomatis.\n\nBagian mana yang paling relevan dengan kebutuhan bisnis Anda saat ini?",
+    "date": "2026-09-05T04:45:51.655Z"
+  },
+  {
+    "id": "1788583641894",
+    "name": "Wempy G.S.",
+    "phone": "163457898918118",
+    "topic": "Mission Control Inquiry",
+    "status": "Leads",
+    "notes": "",
+    "userMessage": "Sistem crm oke ini, harga ny berapa bro ?",
+    "agentReply": "Halo Wempy! Untuk Mission Control, kami memiliki 3 pilihan paket:\n\n- **Starter (Gratis):** Fitur dasar dengan 1 agen AI untuk manajemen tugas.\n- **Pro ($49/bulan):** Paket ini mencakup Sistem CRM Internal yang Anda minati, integrasi WhatsApp penuh, dan seluruh tim agen AI.\n- **Enterprise (Kustom):** Untuk skala besar dengan agen tak terbatas dan integrasi khusus.\n\nUntuk mendapatkan fitur CRM WhatsApp tersebut, paket Pro ($49/bulan) adalah pilihan yang paling tepat. Apakah Anda tertarik untuk mencobanya atau ada hal lain yang ingin ditanyakan?",
+    "date": "2026-09-05T04:47:21.894Z"
+  },
+  {
+    "id": "1788595395169",
+    "name": "Wempy G.S.",
+    "phone": "163457898918118",
+    "topic": "Mission Control Inquiry",
+    "status": "Prospect",
+    "notes": "",
+    "userMessage": "Klo ini setting dewe ya",
+    "agentReply": "Halo Wempy! Ya, ada beberapa pengaturan awal yang perlu Anda lakukan sendiri. \n\nMission Control dijalankan di sistem Anda (Windows, macOS, atau Linux yang memiliki Node.js). Anda perlu memasukkan API Key Google Gemini milik Anda dan memindai kode QR untuk menghubungkan nomor WhatsApp ke sistem. \n\nSetelah pengaturan dasar tersebut selesai, agen AI akan mengambil alih dan berjalan secara otomatis di latar belakang. Ada yang bisa saya bantu jelaskan lebih lanjut mengenai proses ini?",
+    "date": "2026-09-05T08:03:15.169Z"
+  },
+  {
+    "id": "1788596055588",
+    "name": "Wempy G.S.",
+    "phone": "163457898918118",
+    "topic": "Mission Control Inquiry",
+    "status": "Prospect",
+    "notes": "",
+    "userMessage": "sat berikan aq list spect yg detil biar bisa aq cari pembanding",
+    "agentReply": "Halo Wempy! Berikut adalah detail spesifikasi teknis dan sistem yang dibutuhkan untuk Mission Control:\n\n**Kebutuhan Sistem:**\n- Sistem Operasi: Windows 10+, macOS 12+, atau Linux.\n- Runtime: Node.js v18.0 atau yang lebih baru.\n- API Key: Google Gemini API Key (model Pro atau Flash).\n- Klien: Akun WhatsApp aktif untuk dihubungkan via kode QR.\n\n**Arsitektur Teknis:**\n- Frontend: Next.js (React) dan Tailwind CSS.\n- Backend: Node.js, Express, dan Next.js API Routes.\n- AI Engine: Google Gemini yang terintegrasi melalui backend Antigravity CLI.\n- Daemon WhatsApp: @whiskeysockets/baileys berjalan terus menerus di latar belakang.\n- Database: Penyimpanan lokal ringan menggunakan JSON atau SQLite.\n\nDengan spesifikasi ini, data dan agen AI Anda berjalan langsung di infrastruktur milik Anda. Apakah ada bagian teknis tertentu yang ingin Anda bandingkan lebih lanjut?",
+    "date": "2026-09-05T08:14:15.588Z"
+  },
+  {
+    "id": "1788605857509",
+    "name": "Wempy G.S.",
+    "phone": "163457898918118",
+    "topic": "Mission Control Inquiry",
+    "status": "Handoff to human",
+    "notes": "",
+    "userMessage": "diterusno ngobrol langsung wae piye",
+    "agentReply": "Halo Wempy! Tentu, saya akan segera menyambungkan Anda dengan tim manusia kami agar bisa ngobrol langsung lebih lanjut. Mohon tunggu sebentar ya!",
+    "date": "2026-09-05T10:57:37.509Z"
+  },
+  {
+    "id": "1788706295027",
+    "name": "Wempy G.S.",
+    "phone": "163457898918118",
+    "topic": "Mission Control Inquiry",
+    "status": "Leads",
+    "notes": "",
+    "userMessage": "Mission control harganya berapa ?",
+    "agentReply": "Halo Wempy! Berikut adalah 3 pilihan paket harga untuk Mission Control:\n\n- **Starter (Gratis):** Fitur dasar dengan 1 agen AI (Leo) dan manajemen tugas.\n- **Pro ($49/bulan):** Seluruh tim agen AI, integrasi WhatsApp, sistem CRM, dan memori canggih.\n- **Enterprise (Harga Khusus):** Agen tak terbatas, dukungan prioritas, dan integrasi khusus untuk skala besar.\n\nAda paket yang paling sesuai dengan kebutuhan Anda saat ini?",
+    "date": "2026-09-06T14:51:35.027Z"
+  },
+  {
+    "id": "1788706569411",
+    "name": "Wempy G.S.",
+    "phone": "163457898918118",
+    "topic": "Mission Control Inquiry",
+    "status": "Prospect",
+    "notes": "",
+    "userMessage": "jelaskan yg paket Starter",
+    "agentReply": "Halo Wempy! Untuk paket Starter (Gratis), Anda akan mendapatkan fitur dasar \"Agentic Office\" yang mencakup:\n\n- 1 Agen AI (Leo sebagai Team Leader)\n- Sistem Manajemen Tugas (Kanban Task Management)\n- Penyimpanan Memori Lokal\n\nPaket ini sangat cocok jika Anda ingin mencoba cara kerja dasar agen AI kami dalam mengelola tugas tanpa biaya. Ada lagi yang bisa saya jelaskan?",
+    "date": "2026-09-06T14:56:09.411Z"
   }
 ]

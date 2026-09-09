@@ -16,10 +16,12 @@ async function connectToWhatsApp() {
     const { state, saveCreds } = await useMultiFileAuthState('baileys_auth_info');
     
     // We use a silent logger to prevent massive terminal spam
+    const { Browsers } = require('@whiskeysockets/baileys');
     const sock = makeWASocket({
         auth: state,
         printQRInTerminal: true,
-        logger: pino({ level: 'silent' })
+        logger: pino({ level: 'silent' }),
+        browser: Browsers.ubuntu('Chrome')
     });
 
     socket = sock;

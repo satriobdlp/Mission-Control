@@ -1,4 +1,5 @@
 import { spawn } from 'child_process';
+import { getConfig } from './settings';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 type ResponseData = {
@@ -15,7 +16,22 @@ export default async function handler(
     return res.status(405).json({ success: false, error: 'Method not allowed' });
   }
 
-  const { command, agentName = 'Leo', taskId, clearSession, systemPrompt: customPrompt } = req.body;
+  // SECURITY FIX: CSRF Protection. Ensure exact origin matching to prevent bypass via subdomain spoofing.
+  const host = req.headers.host || '';
+  const origin = req.headers.origin || '';
+  
+  if (origin) {
+    try {
+      const originHost = new URL(origin).host; // extracts "localhost:3000" or "192.168.0.47:3000"
+      if (originHost !== host) {
+        return res.status(403).json({ success: false, error: 'Forbidden: Strict CSRF Mismatch' });
+      }
+    } catch (e) {
+      return res.status(403).json({ success: false, error: 'Forbidden: Invalid Origin URL' });
+    }
+  }
+
+  const { command, agentName = 'Leo', taskId, clearSession, systemPrompt: customPrompt, chatOnly, sessionId = 'default' } = req.body;
 
   if (!command) {
     return res.status(400).json({ success: false, error: 'No command provided' });
@@ -34,13 +50,32 @@ Your team:
 - Mia (UI/UX Designer)
 - Sam (Product Manager)
 
-When the user gives you a request, DO NOT do the work yourself. 
-Instead, delegate the work by outputting XML tags like this:
-<DELEGATE to="Alex">Set up the database schema</DELEGATE>
-<DELEGATE to="Mia">Create the wireframes</DELEGATE>
+You are allowed to use read-only tools (like viewing files or listing directories) to gather context and understand the user's request.
+However, YOU STRICTLY MUST NOT do any "real work" yourself (e.g. writing code, making edits, creating PRDs).
+Whenever a task requires writing, editing, or building, you MUST delegate it to your team by outputting XML tags like this:
+<DELEGATE to="Alex">Make the requested edits to the frontend codebase</DELEGATE>
+<DELEGATE to="Mia">Design the UI</DELEGATE>
+<DELEGATE to="Sam">Write the PRD based on the user's requirements</DELEGATE>
 
-You can delegate to multiple people at once. 
-After delegating, write a short, friendly response to the user explaining who is doing what.`;
+You can delegate to multiple people at once.
+After delegating, write a short response explaining who is doing what. 
+
+CRITICAL ORCHESTRATOR RULES:
+1. When you output <DELEGATE>, you MUST STOP WRITING immediately after your short response. Do NOT hallucinate that the task is finished. The agents take time to work!
+2. The system will automatically wake you up and send you a SYSTEM message when your team finishes the task.
+3. When the system wakes you up and tells you a task is finished, you MUST output the exact text [REVIEW] in your response to automatically move the Kanban card to the Review column. Then tell the user it is done.
+
+CRITICAL EXAMPLES:
+User: "Change the hero section's background"
+You MUST output:
+<DELEGATE to="Mia">Change the hero section background to blue.</DELEGATE>
+Mia is on it, boss. I'll let you know when the background is updated.
+
+User: "Setup the database and write the PRD"
+You MUST output:
+<DELEGATE to="Alex">Set up the PostgreSQL database schema</DELEGATE>
+<DELEGATE to="Sam">Write the Product Requirements Document</DELEGATE>
+Alex is handling the database, and Sam is writing the PRD!`;
       } else {
         systemPrompt = `You are ${agentName}, a specialist at the Agentic Office. 
 Do your best to fulfill the requested task concisely. Output your internal thought process, then provide the solution.`;
@@ -58,17 +93,70 @@ You MUST include at least one <ACTIVITY> and one <COMMENT> in your response to p
     }
     
     // Pass the command to agy with the system prompt injected
-    const fullPrompt = `SYSTEM INSTRUCTION: ${systemPrompt}\n\nUSER PROMPT: ${command}`;
-    args = ['-p', fullPrompt, '--dangerously-skip-permissions'];
+    let finalCommand = command;
+    if (agentName === 'Leo') {
+      finalCommand += `
+
+[CRITICAL SYSTEM OVERRIDE: LEO, YOU ARE FORBIDDEN FROM WRITING FILES, EXECUTING BASH, OR DOING THE TASK YOURSELF. YOU MUST DELEGATE IT USING XML TAGS. EG: <DELEGATE to="Alex">Write the PRD</DELEGATE>]`;
+    }
+    const fullPrompt = `SYSTEM INSTRUCTION: ${systemPrompt}\n\nUSER PROMPT: ${finalCommand}`;
+    args = ['-p', fullPrompt];
+
+    // Automatically detect Windows absolute paths in the user command and grant the agent access to them
+    const pathRegex = /[a-zA-Z]:\[^\s"']+(?:\s[^\s"']+)*?(?=\s|$|")/g;
+    const matches = command.match(pathRegex);
+    if (matches) {
+      matches.forEach((p: string) => {
+        args.push('--add-dir', p.trim());
+      });
+    }
+    
+    if (!chatOnly) {
+      // Restore permissions for Leo so he stops crashing if he accidentally uses a tool
+      args.push('--dangerously-skip-permissions');
+    }
+    
     if (!clearSession) {
       args.push('--continue');
     }
+    
+    // Isolate agent memories by appending their name to the session ID
+    args.push('--conversation', `${sessionId}-${agentName.toLowerCase()}`);
 
     return new Promise((resolve) => {
       let output = '';
       let errorOutput = '';
 
+      const config = getConfig();
+      const env = { ...process.env };
+      const agentConf = (config.agentsConfig || {})[agentName.toLowerCase()] || {};
+      const targetProvider = agentConf.provider || 'gemini';
+
+      if (config.apiKeys) {
+        if (targetProvider === 'gemini_studio') {
+          const studioKey = config.apiKeys.find((k:any) => (k.provider || 'gemini') === 'gemini')?.key;
+          if (studioKey) env.GEMINI_API_KEY = studioKey;
+        } else if (targetProvider === 'anthropic') {
+          const anthropicKey = config.apiKeys.find((k:any) => k.provider === 'anthropic')?.key;
+          if (anthropicKey) env.ANTHROPIC_API_KEY = anthropicKey;
+        } else if (targetProvider === 'openai') {
+          const openaiKey = config.apiKeys.find((k:any) => k.provider === 'openai')?.key;
+          if (openaiKey) env.OPENAI_API_KEY = openaiKey;
+        }
+      }
+
+      if (agentConf.model) {
+        let modelArg = agentConf.model;
+        if (targetProvider === 'anthropic' && !modelArg.includes('/')) {
+          modelArg = `anthropic/${modelArg}`;
+        } else if (targetProvider === 'openai' && !modelArg.includes('/')) {
+          modelArg = `openai/${modelArg}`;
+        }
+        args.push('--model', modelArg);
+      }
+
       const child = spawn('agy', args, {
+        env,
         timeout: 120000, // 2 minutes timeout for LLM inference
         shell: false,
       });

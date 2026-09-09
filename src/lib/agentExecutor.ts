@@ -30,12 +30,7 @@ export async function executeAgentCommand(
         sessionId, 
         taskId, 
         clearSession, 
-        systemPrompt: (() => {
-          const profile = agentProfiles?.[agentName.toLowerCase()];
-          if (!profile) return undefined;
-          const parts = [profile.skillset, profile.personality].filter(Boolean);
-          return parts.length > 0 ? parts.join('\n\n') : (profile.systemPrompt !== 'Auto-generated' ? profile.systemPrompt : undefined);
-        })()
+        systemPrompt: undefined // FORCED BACKEND OVERRIDE
       })
     });
     

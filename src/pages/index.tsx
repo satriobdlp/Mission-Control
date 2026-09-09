@@ -378,7 +378,637 @@ function AgentPane({ agentName, messages }: { agentName: string, messages: any[]
     );
 }
 
-const MissionControl: NextPage = () => {
+
+const ConnectionsManager = ({ apiKeys, setApiKeys, saveToBackend }: any) => {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingKey, setEditingKey] = useState<any>(null);
+  
+  const [editLabel, setEditLabel] = useState('');
+  const [editKeyStr, setEditKeyStr] = useState('');
+  const [editProvider, setEditProvider] = useState('gemini');
+  const [testingStatus, setTestingStatus] = useState<'idle'|'testing'|'valid'|'invalid'>('idle');
+
+  const openAddModal = () => {
+    setEditingKey(null);
+    setEditLabel('');
+    setEditKeyStr('');
+    setEditProvider('gemini');
+    setTestingStatus('idle');
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (k: any) => {
+    setEditingKey(k);
+    setEditLabel(k.label);
+    setEditKeyStr(''); // Blank because it's masked
+    setEditProvider(k.provider || 'gemini');
+    setTestingStatus('idle');
+    setIsModalOpen(true);
+  };
+
+  const closeModal = () => {
+    setIsModalOpen(false);
+  };
+
+  const handleSaveConnection = async () => {
+    let updatedKeys = [...apiKeys];
+    if (editingKey) {
+      updatedKeys = updatedKeys.map(k => {
+        if (k.id === editingKey.id) {
+          return { 
+            ...k, 
+            label: editLabel, 
+            provider: editProvider,
+            key: editKeyStr ? editKeyStr : k.key,
+            isMasked: editKeyStr ? false : k.isMasked
+          };
+        }
+        return k;
+      });
+    } else {
+      if (!editKeyStr) return; // Need a key for new connections
+      updatedKeys.push({
+        id: Date.now().toString(),
+        label: editLabel || 'New Connection',
+        provider: editProvider,
+        key: editKeyStr,
+        isActive: true,
+        isMasked: false
+      });
+    }
+    setApiKeys(updatedKeys);
+    closeModal();
+    // Trigger backend save
+    saveToBackend(updatedKeys);
+  };
+
+  const handleDelete = (id: string) => {
+    const updated = apiKeys.filter((k:any) => k.id !== id);
+    setApiKeys(updated);
+    saveToBackend(updated);
+  };
+
+  const toggleActive = (id: string) => {
+    const updated = apiKeys.map((k:any) => k.id === id ? { ...k, isActive: !k.isActive } : k);
+    setApiKeys(updated);
+    saveToBackend(updated);
+  };
+
+  const testCurrentForm = async () => {
+    setTestingStatus('testing');
+    try {
+      const payload: any = { provider: editProvider };
+      if (editKeyStr) {
+        payload.key = editKeyStr;
+      } else if (editingKey && editingKey.id) {
+        payload.id = editingKey.id;
+      } else {
+        setTestingStatus('invalid');
+        return;
+      }
+
+      const res = await fetch('/api/test-key', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      setTestingStatus(data.valid ? 'valid' : 'invalid');
+    } catch {
+      setTestingStatus('invalid');
+    }
+  };
+
+  return (
+    <div className="bg-[#121110] border border-[#2a2620] rounded-xl p-6 relative">
+      <div className="flex justify-between items-center mb-6">
+        <h2 className="text-xl font-bold text-[#e0d8c4]">Connections</h2>
+      </div>
+
+      <div className="space-y-4 mb-6">
+        {apiKeys.length === 0 && <p className="text-[#8a7c60] text-sm italic">No API connections added yet.</p>}
+        {apiKeys.map((k: any, index: number) => (
+          <div key={k.id} className="flex items-center justify-between p-4 bg-[#1c1815] border border-[#2a2620] rounded-lg">
+            <div className="flex items-center space-x-4">
+              <svg className="w-5 h-5 text-[#8a7c60]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+              <div>
+                <p className="text-[#e0d8c4] font-medium text-sm">{k.label}</p>
+                <div className="flex items-center space-x-3 mt-1">
+                  <div className="flex items-center space-x-1">
+                    <div className={`w-2 h-2 rounded-full ${k.isActive ? 'bg-[#8aac5a]' : 'bg-[#6a5c40]'}`}></div>
+                    <span className={`text-xs ${k.isActive ? 'text-[#8aac5a]' : 'text-[#6a5c40]'}`}>{k.isActive ? 'active' : 'inactive'}</span>
+                  </div>
+                  <span className="text-xs bg-[#2a2620] text-[#c4b894] px-1.5 py-0.5 rounded uppercase font-bold tracking-wider">{k.provider || 'Gemini'}</span>
+                  <span className="text-xs text-[#8a7c60]">#{index + 1}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-6">
+              <button onClick={() => openEditModal(k)} className="flex flex-col items-center text-[#8a7c60] hover:text-[#e8b040] transition-colors">
+                <svg className="w-4 h-4 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                <span className="text-[10px]">Edit</span>
+              </button>
+              <button onClick={() => handleDelete(k.id)} className="flex flex-col items-center text-[#ff5f56] hover:text-red-400 transition-colors">
+                <svg className="w-4 h-4 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                <span className="text-[10px]">Delete</span>
+              </button>
+              
+              <button onClick={() => toggleActive(k.id)} className={`relative inline-flex items-center h-6 rounded-full w-11 transition-colors ${k.isActive ? 'bg-[#8aac5a]' : 'bg-[#2a2620]'}`}>
+                <span className={`inline-block w-4 h-4 transform bg-white rounded-full transition-transform ${k.isActive ? 'translate-x-6' : 'translate-x-1'}`} />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <button onClick={openAddModal} className="bg-[#2a2620] hover:bg-[#3d3730] text-white border border-[#3d3730] px-5 py-2 rounded-md text-sm font-bold flex items-center transition-colors">
+        <svg className="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" /></svg>
+        Add
+      </button>
+
+      {/* Edit Modal Overlay */}
+      {isModalOpen && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+          <div className="bg-[#1c1815] border border-[#2a2620] rounded-xl p-6 w-full max-w-md shadow-2xl">
+            <h3 className="text-xl font-bold text-[#e0d8c4] mb-6">{editingKey ? 'Edit Connection' : 'Add Connection'}</h3>
+            
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-bold text-[#e0d8c4] mb-2">Name</label>
+                <input 
+                  type="text" 
+                  value={editLabel} 
+                  onChange={e => setEditLabel(e.target.value)} 
+                  placeholder="e.g. Workspace Gemini Key"
+                  className="w-full bg-[#121110] border border-[#2a2620] rounded-md p-2 text-sm text-white focus:outline-none focus:border-[#ff5f56]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-[#e0d8c4] mb-2">Provider</label>
+                <select 
+                  value={editProvider} 
+                  onChange={e => setEditProvider(e.target.value)} 
+                  className="w-full bg-[#121110] border border-[#2a2620] rounded-md p-2 text-sm text-white focus:outline-none focus:border-[#ff5f56]"
+                >
+                  <option value="gemini">Gemini</option>
+                  <option value="anthropic">Anthropic</option>
+                  <option value="openai">OpenAI</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-[#e0d8c4] mb-2">API Key</label>
+                <input 
+                  type="text" 
+                  value={editKeyStr} 
+                  onChange={e => setEditKeyStr(e.target.value)} 
+                  placeholder={editingKey && editingKey.isMasked ? "Leave blank to keep existing key..." : "Paste API key here..."}
+                  className="w-full bg-[#121110] border border-[#2a2620] rounded-md p-2 text-sm text-white focus:outline-none focus:border-[#ff5f56] font-mono"
+                />
+              </div>
+
+              <div className="flex items-center space-x-4 pt-4">
+                <button onClick={testCurrentForm} className="bg-[#2a2620] hover:bg-[#3d3730] text-white px-4 py-2 rounded-md text-sm font-semibold transition-colors">Test Connection</button>
+                {testingStatus === 'testing' && <span className="text-xs font-bold text-[#e8b040]">Testing...</span>}
+                {testingStatus === 'valid' && <span className="text-xs font-bold text-[#8aac5a] bg-[#1a2e1a] px-2 py-1 rounded">Valid</span>}
+                {testingStatus === 'invalid' && <span className="text-xs font-bold text-[#ff5f56] bg-[#3a1a1a] px-2 py-1 rounded">Invalid</span>}
+              </div>
+
+              <div className="flex justify-start space-x-4 pt-6 mt-4 border-t border-[#2a2620]">
+                <button onClick={handleSaveConnection} className="bg-[#e8b040] hover:brightness-110 text-[#0c0a08] px-8 py-2 rounded-md text-sm font-bold transition-colors">Save</button>
+                <button onClick={closeModal} className="text-[#8a7c60] hover:text-white px-4 py-2 text-sm font-bold transition-colors">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+
+const AgentsConfigView = () => {
+  const [agentsConfig, setAgentsConfig] = useState<Record<string, { provider: string, model: string }>>({});
+  const [availableProviders, setAvailableProviders] = useState<{id: string, name: string}[]>([]);
+  const [statusMsg, setStatusMsg] = useState('');
+
+  const providerModels: Record<string, {id: string, name: string}[]> = {
+    gemini: [
+      { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash' },
+      { id: 'gemini-3.7-flash', name: 'Gemini 3.7 Flash' },
+      { id: 'gemini-3.6-flash', name: 'Gemini 3.6 Flash' },
+      { id: 'gemini-3.1-pro', name: 'Gemini 3.1 Pro' },
+      { id: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6' },
+      { id: 'claude-opus-4-6-thinking', name: 'Claude Opus 4.6' },
+      { id: 'gpt-oss-120b-medium', name: 'GPT-OSS 120B' },
+    ],
+    gemini_studio: [
+      { id: 'gemini-1.5-pro-latest', name: 'Gemini 1.5 Pro' },
+      { id: 'gemini-1.5-flash-latest', name: 'Gemini 1.5 Flash' },
+      { id: 'gemini-1.0-pro', name: 'Gemini 1.0 Pro' }
+    ],
+    anthropic: [
+      { id: 'claude-3-5-sonnet-20240620', name: 'Claude 3.5 Sonnet' },
+      { id: 'claude-3-opus-20240229', name: 'Claude 3 Opus' },
+      { id: 'claude-3-haiku-20240307', name: 'Claude 3 Haiku' }
+    ],
+    openai: [
+      { id: 'gpt-4o', name: 'GPT-4o' },
+      { id: 'gpt-4-turbo', name: 'GPT-4 Turbo' },
+      { id: 'gpt-3.5-turbo', name: 'GPT-3.5 Turbo' }
+    ]
+  };
+
+  const agentsList = [
+    { id: 'leo', name: 'Leo', role: 'The Orchestrator', desc: 'Delegates tasks, plans architecture, and manages the team.', defaultModel: 'gemini-3.1-pro-high' },
+    { id: 'alex', name: 'Alex', role: 'The Developer', desc: 'Writes code, builds features, and fixes bugs.', defaultModel: 'claude-opus-4-6-thinking' },
+    { id: 'mia', name: 'Mia', role: 'The Designer', desc: 'Creates UI/UX layouts and visual assets.', defaultModel: 'claude-sonnet-4-6' },
+    { id: 'sam', name: 'Sam', role: 'The Strategist', desc: 'Conducts research and analyzes data.', defaultModel: 'gpt-oss-120b-medium' },
+    { id: 'triage', name: 'WhatsApp Triage', role: 'Fast Router', desc: 'Instantly replies to incoming WhatsApp messages.', defaultModel: 'gemini-3.8-flash-high' }
+  ];
+
+  useEffect(() => {
+    fetch('/api/settings').then(r => r.json()).then(data => {
+      if (data.agentsConfig) setAgentsConfig(data.agentsConfig);
+      
+      const providers = new Set<string>();
+      if (data.apiKeys) {
+         data.apiKeys.forEach((k:any) => providers.add(k.provider || 'gemini'));
+      }
+      
+      const pList = [{ id: 'gemini', name: 'Antigravity OAuth (Gemini)' }];
+      if (providers.has('gemini')) pList.push({ id: 'gemini_studio', name: 'Google AI Studio (Gemini)' });
+      if (providers.has('anthropic')) pList.push({ id: 'anthropic', name: 'Anthropic Claude' });
+      if (providers.has('openai')) pList.push({ id: 'openai', name: 'OpenAI' });
+      
+      setAvailableProviders(pList);
+    });
+  }, []);
+
+  const handleUpdate = (id: string, field: 'provider' | 'model', value: string) => {
+    setAgentsConfig(prev => {
+      const current = prev[id] || { provider: 'gemini', model: '' };
+      const nextProvider = field === 'provider' ? value : current.provider;
+      const nextModel = field === 'provider' ? providerModels[value]?.[0]?.id : value;
+      
+      return {
+        ...prev,
+        [id]: {
+          provider: nextProvider,
+          model: nextModel
+        }
+      };
+    });
+  };
+
+  const handleSave = async () => {
+    setStatusMsg('Saving...');
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ agentsConfig })
+      });
+      if (res.ok) {
+        setStatusMsg('Successfully saved engine configurations.');
+        setTimeout(() => setStatusMsg(''), 3000);
+      } else {
+        setStatusMsg('Error saving configurations.');
+      }
+    } catch {
+      setStatusMsg('Network error while saving.');
+    }
+  };
+
+  return (
+    <div className="w-full max-w-4xl mx-auto py-8 text-[#e0d8c4]">
+      <header className="mb-8">
+        <h1 className="text-3xl font-bold mb-2 tracking-tight">Agent Engine Allocator</h1>
+        <p className="text-[#8a7c60] text-sm">Assign specific AI providers and models to individual agents in your organization.</p>
+      </header>
+
+      <div className="space-y-4">
+        {agentsList.map(agent => {
+          const conf = agentsConfig[agent.id] || { provider: 'gemini', model: agent.defaultModel };
+          
+          let baseModel = conf.model || agent.defaultModel;
+          let effort = '';
+          let effortOptions: string[] = [];
+
+          if (conf.provider === 'gemini') {
+            if (baseModel.includes('flash')) {
+              effortOptions = ['low', 'medium', 'high'];
+              if (baseModel.endsWith('-high')) { effort = 'high'; baseModel = baseModel.slice(0, -5); }
+              else if (baseModel.endsWith('-medium')) { effort = 'medium'; baseModel = baseModel.slice(0, -7); }
+              else if (baseModel.endsWith('-low')) { effort = 'low'; baseModel = baseModel.slice(0, -4); }
+              else { effort = 'high'; } // Default fallback
+            } else if (baseModel.includes('gemini-3.1-pro')) {
+              effortOptions = ['low', 'high'];
+              if (baseModel.endsWith('-high')) { effort = 'high'; baseModel = baseModel.slice(0, -5); }
+              else if (baseModel.endsWith('-low')) { effort = 'low'; baseModel = baseModel.slice(0, -4); }
+              else { effort = 'high'; }
+            }
+          }
+
+          const handleModelSelect = (newBase: string) => {
+             let finalModel = newBase;
+             if (conf.provider === 'gemini') {
+               if (newBase.includes('flash')) finalModel = newBase + '-high';
+               else if (newBase.includes('gemini-3.1-pro')) finalModel = newBase + '-high';
+             }
+             handleUpdate(agent.id, 'model', finalModel);
+          };
+
+          const handleEffortSelect = (newEffort: string) => {
+             handleUpdate(agent.id, 'model', baseModel + '-' + newEffort);
+          };
+
+          return (
+            <div key={agent.id} className="bg-[#121110] border border-[#2a2620] rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-6 transition-colors hover:border-[#3d3730]">
+              <div className="flex-1">
+                <div className="flex items-center space-x-3 mb-1">
+                  <h3 className="text-lg font-bold text-[#e8b040]">{agent.name}</h3>
+                  <span className="text-[10px] uppercase tracking-widest font-bold text-[#8a7c60] bg-[#1c1815] px-2 py-0.5 rounded border border-[#2a2620]">{agent.role}</span>
+                </div>
+                <p className="text-sm text-[#8a7c60]">{agent.desc}</p>
+              </div>
+
+              <div className="flex items-center space-x-4 w-full md:w-auto">
+                <div className="flex flex-col space-y-1">
+                  <label className="text-[10px] font-bold text-[#6a5c40] uppercase tracking-wider">Provider</label>
+                  <select 
+                    value={conf.provider} 
+                    onChange={e => handleUpdate(agent.id, 'provider', e.target.value)}
+                    className="w-48 bg-[#1c1815] border border-[#2a2620] rounded-md p-2 text-sm text-[#c4b894] focus:outline-none focus:border-[#e8b040] custom-scrollbar"
+                  >
+                    {availableProviders.map(p => (
+                      <option key={p.id} value={p.id}>{p.name}</option>
+                    ))}
+                  </select>
+                </div>
+                
+                <div className="flex flex-col space-y-1 flex-1 md:w-48">
+                  <label className="text-[10px] font-bold text-[#6a5c40] uppercase tracking-wider">Model</label>
+                  <select 
+                    value={baseModel} 
+                    onChange={e => handleModelSelect(e.target.value)}
+                    className="w-full bg-[#1c1815] border border-[#2a2620] rounded-md p-2 text-sm text-[#c4b894] focus:outline-none focus:border-[#e8b040] custom-scrollbar"
+                  >
+                    {(providerModels[conf.provider] || []).map(m => (
+                      <option key={m.id} value={m.id}>{m.name}</option>
+                    ))}
+                    {!(providerModels[conf.provider] || []).find(m => m.id === baseModel) && (
+                       <option value={baseModel}>{baseModel}</option>
+                    )}
+                  </select>
+                </div>
+
+                <div className={`flex flex-col space-y-1 w-24 ${effortOptions.length === 0 ? 'invisible' : ''}`}>
+                  <label className="text-[10px] font-bold text-[#6a5c40] uppercase tracking-wider">Effort</label>
+                  <select 
+                    value={effort} 
+                    onChange={e => handleEffortSelect(e.target.value)}
+                    className="w-full bg-[#1c1815] border border-[#2a2620] rounded-md p-2 text-sm text-[#c4b894] focus:outline-none focus:border-[#e8b040] capitalize"
+                  >
+                    {effortOptions.map(opt => (
+                      <option key={opt} value={opt}>{opt}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="mt-8 flex items-center justify-between pt-6 border-t border-[#2a2620]">
+        <p className={`text-sm ${statusMsg.includes('Success') ? 'text-[#8aac5a]' : 'text-[#ff5f56]'}`}>{statusMsg}</p>
+        <button 
+          onClick={handleSave}
+          className="bg-[#e8b040] hover:brightness-110 text-[#0c0a08] px-8 py-2 rounded-md text-sm font-bold transition-colors shadow-lg"
+        >
+          Save Allocations
+        </button>
+      </div>
+    </div>
+  );
+};
+
+const SettingsView = ({ activeTab }: { activeTab: 'password' | 'apikeys' }) => {
+    const [currentPassword, setCurrentPassword] = useState('');
+    const [newPassword, setNewPassword] = useState('');
+    const [confirmPassword, setConfirmPassword] = useState('');
+    const [statusMsg, setStatusMsg] = useState('');
+    const [apiKeys, setApiKeys] = useState<any[]>([]);
+    const [newApiKey, setNewApiKey] = useState('');
+    const [newApiLabel, setNewApiLabel] = useState('');
+    const [newApiProvider, setNewApiProvider] = useState('anthropic');
+    const [testingId, setTestingId] = useState<string | null>(null);
+    const [keyStatus, setKeyStatus] = useState<Record<string, 'valid' | 'invalid'>>({});
+    const [editingId, setEditingId] = useState<string | null>(null);
+    const [editLabel, setEditLabel] = useState('');
+    const [editKey, setEditKey] = useState('');
+    const saveConnectionsToBackend = async (keys: any) => {
+      try {
+        await fetch('/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ apiKeys: keys })
+        });
+      } catch (err) {
+        console.error('Failed to save connections');
+      }
+    };
+
+
+    useEffect(() => {
+      fetch('/api/settings').then(res => res.json()).then(data => {
+        if (data.apiKeys) setApiKeys(data.apiKeys);
+      });
+    }, []);
+
+    const addApiKey = () => {
+      if (!newApiKey) return;
+      const providerKeys = apiKeys.filter(k => (k.provider || 'gemini') === newApiProvider);
+      const keyObj = {
+        id: Date.now().toString(),
+        label: newApiLabel || `${newApiProvider} Key ${providerKeys.length + 1}`,
+        key: newApiKey,
+        provider: newApiProvider,
+        isActive: providerKeys.length === 0
+      };
+      setApiKeys([...apiKeys, keyObj]);
+      setNewApiKey('');
+      setNewApiLabel('');
+    };
+
+        const testKey = async (id: string) => {
+      setTestingId(id);
+      try {
+        const keyObj = apiKeys.find(k => k.id === id);
+        const res = await fetch('/api/test-key', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            id, 
+            provider: keyObj?.provider || 'gemini',
+            key: keyObj?.isMasked ? undefined : keyObj?.key 
+          })
+        });
+        const data = await res.json();
+        setKeyStatus(prev => ({ ...prev, [id]: data.valid ? 'valid' : 'invalid' }));
+      } catch {
+        setKeyStatus(prev => ({ ...prev, [id]: 'invalid' }));
+      }
+      setTestingId(null);
+    };
+
+        const startEditing = (k: any) => {
+      setEditingId(k.id);
+      setEditLabel(k.label);
+      setEditKey('');
+    };
+
+    const saveEdit = () => {
+      setApiKeys(apiKeys.map(k => {
+        if (k.id === editingId) {
+          return { ...k, label: editLabel, key: editKey || k.key, isMasked: editKey ? false : k.isMasked };
+        }
+        return k;
+      }));
+      setEditingId(null);
+    };
+
+    const removeApiKey = (id: string) => {
+      setApiKeys(apiKeys.filter(k => k.id !== id));
+    };
+
+    const setActiveApiKey = (id: string, provider: string) => {
+      setApiKeys(apiKeys.map(k => {
+        if ((k.provider || 'gemini') === provider) {
+          return { ...k, isActive: k.id === id };
+        }
+        return k;
+      }));
+    };
+
+    const handleSave = async () => {
+      if (newPassword && newPassword !== confirmPassword) {
+        setStatusMsg('New passwords do not match.');
+        return;
+      }
+
+      try {
+        const payload: any = { apiKeys };
+        if (newPassword) {
+          if (!currentPassword) {
+            setStatusMsg('Current password is required to change password.');
+            return;
+          }
+          payload.currentPassword = currentPassword;
+          payload.newPassword = newPassword;
+        }
+
+        const res = await fetch('/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        
+        if (data.success) {
+          setStatusMsg('Settings updated successfully!');
+          setCurrentPassword('');
+          setNewPassword('');
+          setConfirmPassword('');
+        } else {
+          setStatusMsg(data.error || 'Failed to save changes.');
+        }
+      } catch (err) {
+        setStatusMsg('Network error.');
+      }
+    };
+
+    return (
+      <div className="w-full max-w-3xl mx-auto py-8 px-6 text-[#e0d8c4] animate-fade-in-up font-sans">
+        <h1 className="text-[#e0d8c4] text-3xl font-bold mb-2 tracking-tight">{activeTab === 'password' ? 'Security Settings' : 'Credentials'}</h1>
+        <p className="text-[#8a7c60] text-sm mb-12">Manage your master password and system security preferences.</p>
+
+        <div className="space-y-8">
+          
+          {activeTab === 'password' && (
+            <div>
+              <h3 className="text-[11px] font-bold text-[#6a5c40] tracking-widest uppercase mb-4">Password</h3>
+              
+              <div className="bg-[#121110] border border-[#2a2620] rounded-xl p-6">
+                <div className="space-y-5">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-[#2a2620] pb-5">
+                    <div className="mb-3 md:mb-0">
+                      <label className="block text-sm font-semibold text-[#e0d8c4] mb-1">Current Password</label>
+                      <p className="text-xs text-[#8a7c60]">Required to authorize changes to your security settings.</p>
+                    </div>
+                    <input 
+                      type="password" 
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      className="w-full md:w-64 bg-[#1c1815] border border-[#2a2620] rounded-md p-2 text-sm text-white focus:outline-none focus:border-[#ff5f56] transition-colors"
+                    />
+                  </div>
+
+                  <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-[#2a2620] pb-5">
+                    <div className="mb-3 md:mb-0">
+                      <label className="block text-sm font-semibold text-[#e0d8c4] mb-1">New Password</label>
+                      <p className="text-xs text-[#8a7c60]">Choose a strong, unique password.</p>
+                    </div>
+                    <input 
+                      type="password" 
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      className="w-full md:w-64 bg-[#1c1815] border border-[#2a2620] rounded-md p-2 text-sm text-white focus:outline-none focus:border-[#ff5f56] transition-colors"
+                    />
+                  </div>
+
+                  <div className="flex flex-col md:flex-row md:items-center justify-between">
+                    <div className="mb-3 md:mb-0">
+                      <label className="block text-sm font-semibold text-[#e0d8c4] mb-1">Confirm Password</label>
+                      <p className="text-xs text-[#8a7c60]">Verify your new password.</p>
+                    </div>
+                    <input 
+                      type="password" 
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      className="w-full md:w-64 bg-[#1c1815] border border-[#2a2620] rounded-md p-2 text-sm text-white focus:outline-none focus:border-[#ff5f56] transition-colors"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'apikeys' && (
+            <ConnectionsManager apiKeys={apiKeys} setApiKeys={setApiKeys} saveToBackend={saveConnectionsToBackend} />
+          )}
+
+          {activeTab === 'password' && (<div className="flex items-center justify-between pt-4">
+            <p className={`text-sm ${statusMsg.includes('success') ? 'text-green-500' : 'text-[#ff5f56]'}`}>{statusMsg}</p>
+            <button 
+              onClick={handleSave}
+              className="bg-[#2a2620] hover:bg-[#3d3730] text-white px-6 py-2 rounded-md text-sm font-semibold transition-colors cursor-pointer border border-[#3d3730]"
+            >
+              Save Password
+            </button>
+          </div>)}
+
+        </div>
+      </div>
+    );
+  };
+
+  const MissionControl: NextPage = () => {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [isSidebarOpen, setSidebarOpen] = useState(true);
   
@@ -394,7 +1024,8 @@ const MissionControl: NextPage = () => {
   const [liveActivities, setLiveActivities] = useState<LiveActivity[]>([]);
   const [isActivityPanelOpen, setIsActivityPanelOpen] = useState(true);
 
-  useEffect(() => {
+  
+    useEffect(() => {
     const handleResize = () => {
       const isLarge = window.innerWidth >= 1200;
       setSidebarOpen(isLarge);
@@ -448,6 +1079,7 @@ const MissionControl: NextPage = () => {
   const [modalDefaultStatus, setModalDefaultStatus] = useState<Task['status']>('backlog');
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [currentTime, setCurrentTime] = useState(Date.now());
+  const [settingsTab, setSettingsTab] = useState<'password' | 'apikeys'>('password');
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -663,10 +1295,12 @@ const MissionControl: NextPage = () => {
         currentView={currentView} setCurrentView={setCurrentView} 
         notifications={notifications} setNotifications={setNotifications}
         showNotifPanel={showNotifPanel} setShowNotifPanel={setShowNotifPanel}
+        onSettingsClick={() => setCurrentView('settings')}
+        settingsTab={settingsTab} setSettingsTab={setSettingsTab}
       />
       <main className="flex-1 overflow-hidden flex flex-col relative bg-[#0c0a08]">
         <div key={currentView} className="animate-fade-in-up flex-1 flex flex-col p-8 overflow-hidden h-full">
-          {currentView === 'tasks' ? (
+          {currentView === 'settings' ? (<SettingsView activeTab={settingsTab} />) : currentView === 'tasks' ? (
             <>
             <header className="mb-8">
               <div className="flex items-baseline space-x-8 mb-6">
@@ -747,6 +1381,8 @@ const MissionControl: NextPage = () => {
             <CRMView />
           ) : currentView === 'memory' ? (
             <MemoryView />
+          ) : currentView === 'agents' ? (
+            <AgentsConfigView />
           ) : (
           <OfficeView 
             tasks={tasks} setTasks={setTasks} 
@@ -766,6 +1402,7 @@ const MissionControl: NextPage = () => {
           />
         )}
         </div>
+      
       </main>
 
       {/* Task Creation Modal */}
@@ -1157,7 +1794,39 @@ const TaskDetailModal = ({ task, onClose, moveTask, deleteTask, getDeadlineDotCo
   );
 };
 
-const Sidebar = ({ isOpen, setIsOpen, currentView, setCurrentView, notifications = [], setNotifications, showNotifPanel, setShowNotifPanel }: any) => {
+const Sidebar = ({ isOpen, setIsOpen, currentView, setCurrentView, notifications = [], setNotifications, showNotifPanel, setShowNotifPanel, onSettingsClick, settingsTab, setSettingsTab }: any) => {
+    if (currentView === 'settings') {
+      return (
+        <nav className={`flex ${isOpen ? 'w-64' : 'w-[72px]'} bg-[#0a0908] text-[#c4b894] py-4 border-r border-[#2c2618] h-screen sticky top-0 flex-col transition-all duration-300 overflow-hidden shrink-0`}>
+          <div className="px-4 mb-8">
+            <button onClick={() => setCurrentView('tasks')} className="flex items-center text-[#8a7c60] hover:text-[#e0d8c4] text-xs font-mono uppercase tracking-wider">
+              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+              {isOpen ? 'Back to app' : 'Back'}
+            </button>
+          </div>
+          {isOpen && <h2 className="px-4 text-white text-xl font-bold mb-6 tracking-wide">Settings</h2>}
+          
+          <div className="flex-1 overflow-y-auto space-y-4 custom-scrollbar px-2">
+            <div>
+              <div className="text-[10px] text-[#6a5c40] font-bold px-2 py-1 uppercase tracking-wider mb-1">Security</div>
+              <div onClick={() => setSettingsTab('password')} className={`flex items-center space-x-3 px-2 py-2 rounded-md cursor-pointer text-sm font-medium border ${settingsTab === 'password' ? 'bg-[#1c1815] text-[#e0d8c4] border-[#2a2620]' : 'border-transparent text-[#8a7c60] hover:text-[#e0d8c4] hover:bg-[#181410]'}`}>
+                <svg className={`w-4 h-4 ${settingsTab === 'password' ? 'text-[#e8b040]' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                {isOpen && <span>Password</span>}
+              </div>
+            </div>
+            
+            <div>
+              <div className="text-[10px] text-[#6a5c40] font-bold px-2 py-1 uppercase tracking-wider mb-1">Credentials</div>
+              <div onClick={() => setSettingsTab('apikeys')} className={`flex items-center space-x-3 px-2 py-2 rounded-md cursor-pointer text-sm font-medium border ${settingsTab === 'apikeys' ? 'bg-[#1c1815] text-[#e0d8c4] border-[#2a2620]' : 'border-transparent text-[#8a7c60] hover:text-[#e0d8c4] hover:bg-[#181410]'}`}>
+                <svg className={`w-4 h-4 ${settingsTab === 'apikeys' ? 'text-[#8aac5a]' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" /></svg>
+                {isOpen && <span>API Keys</span>}
+              </div>
+            </div>
+          </div>
+        </nav>
+      );
+    }
+
   const menuItems = [
     { name: 'Tasks', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4' },
     { name: 'Agents', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z' },
@@ -1200,7 +1869,7 @@ const Sidebar = ({ isOpen, setIsOpen, currentView, setCurrentView, notifications
             <div 
               key={item.name} 
               onClick={() => {
-                if (viewName === 'tasks' || viewName === 'office' || viewName === 'team' || viewName === 'extensions' || viewName === 'crm' || viewName === 'memory') {
+                if (['tasks', 'office', 'team', 'extensions', 'crm', 'memory', 'agents', 'settings'].includes(viewName)) {
                   setCurrentView(viewName as any);
                 } else {
                   setCurrentView('tasks');
@@ -1228,7 +1897,7 @@ const Sidebar = ({ isOpen, setIsOpen, currentView, setCurrentView, notifications
                   )}
                 </button>
               </div>
-              <button className="hover:text-[#e0d8c4]" title="Settings">
+              <button onClick={onSettingsClick} className="hover:text-[#e0d8c4] cursor-pointer" title="Settings">
                 <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
               </button>
             </div>
@@ -1371,7 +2040,7 @@ const AgentAvatar = ({ type }: { type: 'alex' | 'henry' | 'claw' }) => {
 };
 
 // Pixel art office layout renderer (from office_layout.html)
-  const PixelOfficeCanvas = ({ agents }: { agents: Agent[] }) => {
+  const PixelOfficeCanvas = ({ agents, activeTeam }: { agents: Agent[], activeTeam: string }) => {
     const agentsRef = useRef(agents);
     const agentPositionsRef = useRef<Record<string, {x: number, y: number}>>({});
     useEffect(() => {
@@ -1410,18 +2079,19 @@ const AgentAvatar = ({ type }: { type: 'alex' | 'henry' | 'claw' }) => {
         return w;
       }
 
+      const isComms = activeTeam === 'Ava';
       const PAL = {
-        wall: '#cbb6a6',
-        wallTop: '#e2d1c3',
+        wall: isComms ? '#a6b6cb' : '#cbb6a6',
+        wallTop: isComms ? '#c3d1e2' : '#e2d1c3',
         wallShadow: '#261b1b',
-        floorA: '#e6ccaf',
-        floorALine: '#d4b796',
-        floorB: '#e6ccaf',
-        floorBLine: '#d4b796',
-        rugRed1: '#c45c55',
-        rugRed2: '#da756b',
-        rugTeal1: '#4a827c',
-        rugTeal2: '#5ba69d',
+        floorA: isComms ? '#d0d8e0' : '#e6ccaf',
+        floorALine: isComms ? '#b0c0d0' : '#d4b796',
+        floorB: isComms ? '#d0d8e0' : '#e6ccaf',
+        floorBLine: isComms ? '#b0c0d0' : '#d4b796',
+        rugRed1: isComms ? '#5c55c4' : '#c45c55', // Purple rug for comms
+        rugRed2: isComms ? '#756bda' : '#da756b',
+        rugTeal1: isComms ? '#824a7c' : '#4a827c',
+        rugTeal2: isComms ? '#a65b9d' : '#5ba69d',
         wood: '#ad7e59',
         woodDark: '#8a5c3c',
         cabinet: '#9ba0ab',
@@ -2079,7 +2749,7 @@ const AgentAvatar = ({ type }: { type: 'alex' | 'henry' | 'claw' }) => {
         // Cancel any pending animation frames
         cancelAnimationFrame(frameIdRef.current);
       };
-    }, []);
+    }, [activeTeam]);
 
     return <canvas id="office-canvas" width={1600} height={1200} className="w-full h-full object-contain" />;
   };
@@ -2187,8 +2857,7 @@ const OfficeView = ({
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputText.trim()) return;
-    setMessages(prev => [...prev, { sender: 'You', text: inputText, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }]);
-    
+        
     const msgLower = inputText.toLowerCase();
     
     // Simple session management
@@ -2232,19 +2901,19 @@ const OfficeView = ({
       targetAgent = directTarget;
     }
     if (targetAgent && taskText) {
-      assignTaskToAgent(targetAgent, taskText);
+      assignTaskToAgent(targetAgent, taskText, inputText);
     }
     
     setInputText('');
   };
 
-  const assignTaskToAgent = (agentName: string, taskText: string) => {
+  const assignTaskToAgent = (agentName: string, taskText: string, originalText: string) => {
     const initials = agentName ? agentName.substring(0, 2).toUpperCase() : 'XX';
     
     const isTask = isTaskRequest(taskText);
     
     // Always append the user's message to the chat
-    setMessages(prev => [...prev, { sender: 'User', text: taskText, recipient: agentName, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }]);
+    setMessages(prev => [...prev, { sender: 'User', text: originalText, recipient: agentName, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }]);
     
     let taskId;
     if (isTask && agentName !== 'Leo') {
@@ -2279,7 +2948,10 @@ const OfficeView = ({
 
         <div className="flex-1 relative border border-[#2c2618] rounded-xl overflow-hidden flex items-center justify-center bg-[#16181d]">
           <div className="w-full h-full p-4">
-            <PixelOfficeCanvas agents={agents} />
+            <PixelOfficeCanvas 
+              agents={agents.filter(a => directTarget === 'Leo' ? ['Leo', 'Alex', 'Mia', 'Sam'].includes(a.name) : ['Ava', 'Kai', 'Nora'].includes(a.name))} 
+              activeTeam={directTarget} 
+            />
           </div>
         </div>
       </div>
@@ -2323,7 +2995,7 @@ const OfficeView = ({
 
           {isChatExpanded ? (
             <div className="flex-1 flex overflow-x-auto overflow-y-hidden bg-[#0c0a08]">
-               <AgentPane agentName="Leo (Team Leader)" messages={messages.filter((m: any) => m.sender === 'User' || m.sender === 'user' || m.sender === 'Leo' || m.sender === 'leo' || m.sender === 'System')} />
+               <AgentPane agentName="Leo (Team Leader)" messages={messages.filter((m: any) => (m.sender === 'User' || m.sender === 'user') && (!m.recipient || m.recipient.toLowerCase() === 'leo') || m.sender === 'Leo' || m.sender === 'leo' || m.sender === 'System')} />
                <AgentPane agentName="Alex (Coder)" messages={messages.filter((m: any) => m.recipient === 'alex' || m.sender === 'alex')} />
                <AgentPane agentName="Mia (Designer)" messages={messages.filter((m: any) => m.recipient === 'mia' || m.sender === 'mia')} />
                <AgentPane agentName="Sam (Product)" messages={messages.filter((m: any) => m.recipient === 'sam' || m.sender === 'sam')} />
@@ -2541,11 +3213,45 @@ export default MissionControl;
 
 function CRMView() {
   const [leads, setLeads] = useState<any[]>([]);
+  const [toggles, setToggles] = useState<Record<string, boolean>>({});
   const [expandedId, setExpandedId] = useState<string | null>(null);
   
   useEffect(() => {
     fetch('/api/crm').then(res => res.json()).then(data => setLeads(data));
+    fetch('/api/toggles').then(res => res.json()).then(data => setToggles(data));
   }, []);
+
+  const handleToggle = async (e: React.MouseEvent, phone: string, currentStatus: boolean) => {
+    e.stopPropagation(); // Prevent row expansion
+    const newStatus = !currentStatus;
+    setToggles(prev => ({ ...prev, [phone]: newStatus }));
+    
+    await fetch('/api/toggles', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone, active: newStatus })
+    });
+  };
+
+  const groupedLeads = Object.values(leads.reduce((acc, lead) => {
+    if (!acc[lead.name]) {
+      acc[lead.name] = {
+        name: lead.name,
+        phone: lead.phone, // Ensure phone is captured
+        topic: lead.topic,
+        latestStatus: lead.status,
+        latestDate: lead.date,
+        messages: []
+      };
+    }
+    acc[lead.name].messages.push(lead);
+    
+    if (new Date(lead.date) > new Date(acc[lead.name].latestDate)) {
+      acc[lead.name].latestDate = lead.date;
+      acc[lead.name].latestStatus = lead.status;
+    }
+    return acc;
+  }, {} as Record<string, any>)).sort((a: any, b: any) => new Date(b.latestDate).getTime() - new Date(a.latestDate).getTime());
 
   return (
     <div className="text-[#e0d8c4] flex flex-col h-full overflow-hidden">
@@ -2557,73 +3263,100 @@ function CRMView() {
       <div className="bg-[#1c1814] border border-[#2c241c] rounded-lg overflow-hidden flex-1 flex flex-col">
         <div className="overflow-y-auto p-0">
           <table className="w-full text-left text-sm">
-            <thead className="bg-[#241c14] text-[#c4b894] sticky top-0">
+            <thead className="bg-[#241c14] text-[#c4b894] sticky top-0 z-10">
               <tr>
                 <th className="px-6 py-4 font-medium">Name</th>
                 <th className="px-6 py-4 font-medium">Topic</th>
-                <th className="px-6 py-4 font-medium">Status</th>
-                <th className="px-6 py-4 font-medium">Date</th>
+                <th className="px-6 py-4 font-medium">Latest Status</th>
+                <th className="px-6 py-4 font-medium">Bot Active</th>
+                <th className="px-6 py-4 font-medium">Last Active</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#2c241c]">
-              {leads.length === 0 ? (
+              {groupedLeads.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="px-6 py-8 text-center text-[#8a7c64]">
+                  <td colSpan={5} className="px-6 py-8 text-center text-[#8a7c64]">
                     No leads yet. When Ava identifies a potential client, it will appear here.
                   </td>
                 </tr>
               ) : (
-                leads.map(lead => (
-                  <React.Fragment key={lead.id}>
-                    <tr 
-                      onClick={() => setExpandedId(expandedId === lead.id ? null : lead.id)} 
-                      className="hover:bg-[#2a241c] transition-colors cursor-pointer"
-                    >
-                      <td className="px-6 py-4 font-medium text-[#e0d8c4]">{lead.name}</td>
-                      <td className="px-6 py-4 text-[#c4b894]">{lead.topic}</td>
-                      <td className="px-6 py-4">
-                        <span className={`px-2 py-1 rounded text-xs font-medium ${lead.status?.toLowerCase() === 'prospect' ? 'bg-[#3c2a1c] text-[#e8b040]' : lead.status?.toLowerCase() === 'leads' ? 'bg-[#1c3c24] text-[#8aac5a]' : 'bg-[#3c1c1c] text-[#e86040]'}`}>
-                          {lead.status}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-[#8a7c64]">
-                        {new Date(lead.date).toLocaleDateString()} {new Date(lead.date).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                      </td>
-                    </tr>
-                    {expandedId === lead.id && (
-                      <tr className="bg-[#181410]">
-                        <td colSpan={4} className="px-6 py-6 border-l-4 border-[#e8b040]">
-                          <div className="flex flex-col space-y-4 max-w-4xl">
-                            <div>
-                              <p className="text-xs text-[#8a7c64] font-bold uppercase mb-1">User Message</p>
-                              <div className="bg-[#241c14] p-3 rounded-lg text-[#e0d8c4] text-sm">
-                                {lead.userMessage || <span className="italic text-[#6a5c40]">No message recorded</span>}
-                              </div>
-                            </div>
-                            <div>
-                              <p className="text-xs text-[#8a7c64] font-bold uppercase mb-1">Agent Reply (Ava)</p>
-                              <div className="bg-[#1c3c24]/20 border border-[#1c3c24] p-3 rounded-lg text-[#8aac5a] text-sm whitespace-pre-wrap">
-                                {lead.agentReply || <span className="italic text-[#6a5c40]">No reply recorded</span>}
-                              </div>
-                            </div>
-                          </div>
+                groupedLeads.map((group: any) => {
+                  // Default to true if undefined
+                  const isBotActive = toggles[group.phone] !== false;
+                  
+                  return (
+                    <React.Fragment key={group.name}>
+                      <tr 
+                        onClick={() => setExpandedId(expandedId === group.name ? null : group.name)} 
+                        className={`hover:bg-[#2a241c] transition-colors cursor-pointer ${!isBotActive ? 'opacity-60' : ''}`}
+                      >
+                        <td className="px-6 py-4 font-medium text-[#e0d8c4] flex items-center gap-2">
+                          <span className="text-[#8a7c64] text-[10px]">{expandedId === group.name ? String.fromCharCode(9660) : String.fromCharCode(9654)}</span> {group.name}
+                        </td>
+                        <td className="px-6 py-4 text-[#c4b894]">{group.topic}</td>
+                        <td className="px-6 py-4">
+                          <span className={`px-2 py-1 rounded text-xs font-medium ${group.latestStatus?.toLowerCase() === 'prospect' ? 'bg-[#3c2a1c] text-[#e8b040]' : group.latestStatus?.toLowerCase() === 'leads' ? 'bg-[#1c3c24] text-[#8aac5a]' : 'bg-[#3c1c1c] text-[#e86040]'}`}>
+                            {group.latestStatus}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4">
+                          <button 
+                            onClick={(e) => handleToggle(e, group.phone, isBotActive)}
+                            className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${isBotActive ? 'bg-[#8aac5a]' : 'bg-[#3c2a1c]'}`}
+                          >
+                            <span className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${isBotActive ? 'translate-x-5' : 'translate-x-1'}`} />
+                          </button>
+                        </td>
+                        <td className="px-6 py-4 text-[#8a7c64]">
+                          {new Date(group.latestDate).toLocaleDateString()} {new Date(group.latestDate).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
                         </td>
                       </tr>
-                    )}
-                  </React.Fragment>
-                ))
+                      
+                      {expandedId === group.name && (
+                        <tr className="bg-[#181410]">
+                          <td colSpan={5} className="px-6 py-6 border-l-4 border-[#e8b040]">
+                            <div className="flex flex-col space-y-6 max-w-4xl">
+                              <h4 className="text-[#e8b040] font-bold border-b border-[#2c241c] pb-2">Interaction History ({group.messages.length} messages)</h4>
+                              
+                              {group.messages.sort((a:any,b:any) => new Date(a.date).getTime() - new Date(b.date).getTime()).map((msg: any, index: number) => (
+                                <div key={index} className="flex flex-col space-y-3 bg-[#1c1814] p-4 rounded border border-[#2c241c]">
+                                  <div className="flex justify-between items-center mb-1">
+                                    <span className="text-xs text-[#8a7c64] font-mono">{new Date(msg.date).toLocaleString()}</span>
+                                    <span className={`px-2 py-0.5 rounded text-[10px] font-medium uppercase ${msg.status?.toLowerCase() === 'prospect' ? 'bg-[#3c2a1c] text-[#e8b040]' : msg.status?.toLowerCase() === 'leads' ? 'bg-[#1c3c24] text-[#8aac5a]' : 'bg-[#3c1c1c] text-[#e86040]'}`}>
+                                      {msg.status}
+                                    </span>
+                                  </div>
+                                  
+                                  <div>
+                                    <p className="text-xs text-[#8a7c64] font-bold uppercase mb-1">User ({group.name})</p>
+                                    <div className="bg-[#241c14] p-3 rounded-lg text-[#e0d8c4] text-sm">
+                                      {msg.userMessage || <span className="italic text-[#6a5c40]">No message recorded</span>}
+                                    </div>
+                                  </div>
+                                  
+                                  <div>
+                                    <p className="text-xs text-[#8a7c64] font-bold uppercase mb-1">Agent (Ava)</p>
+                                    <div className="bg-[#1c3c24]/20 border border-[#1c3c24] p-3 rounded-lg text-[#8aac5a] text-sm whitespace-pre-wrap">
+                                      {msg.agentReply || <span className="italic text-[#6a5c40]">No reply recorded</span>}
+                                    </div>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
       </div>
-
-          </div>
+    </div>
   );
 }
-
-
-
 function MemoryView() {
   const [memories, setMemories] = useState<any[]>([]);
   const [selectedDoc, setSelectedDoc] = useState<{filename: string, content: string} | null>(null);
@@ -2704,3 +3437,13 @@ function MemoryView() {
     </div>
   );
 }
+
+
+
+
+
+
+
+
+
+

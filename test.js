@@ -1,10 +1,5 @@
-fetch('http://localhost:3000/api/execute', {
+fetch('http://localhost:3000/api/settings', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({
-    command: `You are a strict routing evaluator. Does this message ask for a price quotation, cost, or pricing details specifically for 'Mission Control'? Respond ONLY with YES or NO. Message: "what do you know about mission control?"`,
-    agentName: 'Leo',
-    clearSession: true,
-    systemPrompt: "You are a classifier. Respond ONLY with YES or NO."
-  })
-}).then(res => res.json()).then(data => console.log(data.output));
+  body: JSON.stringify({ agentsConfig: { alex: { provider: 'gemini', model: 'claude-opus-4-6-thinking' } } })
+}).then(res => res.json()).then(console.log).catch(console.error);
