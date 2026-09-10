@@ -694,98 +694,111 @@ const AgentsConfigView = () => {
         <p className="text-[#8a7c60] text-sm">Assign specific AI providers and models to individual agents in your organization.</p>
       </header>
 
-      <div className="space-y-4">
-        {agentsList.map(agent => {
-          const conf = agentsConfig[agent.id] || { provider: 'gemini', model: agent.defaultModel };
-          
-          let baseModel = conf.model || agent.defaultModel;
-          let effort = '';
-          let effortOptions: string[] = [];
-
-          if (conf.provider === 'gemini') {
-            if (baseModel.includes('flash')) {
-              effortOptions = ['low', 'medium', 'high'];
-              if (baseModel.endsWith('-high')) { effort = 'high'; baseModel = baseModel.slice(0, -5); }
-              else if (baseModel.endsWith('-medium')) { effort = 'medium'; baseModel = baseModel.slice(0, -7); }
-              else if (baseModel.endsWith('-low')) { effort = 'low'; baseModel = baseModel.slice(0, -4); }
-              else { effort = 'high'; } // Default fallback
-            } else if (baseModel.includes('gemini-3.1-pro')) {
-              effortOptions = ['low', 'high'];
-              if (baseModel.endsWith('-high')) { effort = 'high'; baseModel = baseModel.slice(0, -5); }
-              else if (baseModel.endsWith('-low')) { effort = 'low'; baseModel = baseModel.slice(0, -4); }
-              else { effort = 'high'; }
-            }
-          }
-
-          const handleModelSelect = (newBase: string) => {
-             let finalModel = newBase;
-             if (conf.provider === 'gemini') {
-               if (newBase.includes('flash')) finalModel = newBase + '-high';
-               else if (newBase.includes('gemini-3.1-pro')) finalModel = newBase + '-high';
-             }
-             handleUpdate(agent.id, 'model', finalModel);
-          };
-
-          const handleEffortSelect = (newEffort: string) => {
-             handleUpdate(agent.id, 'model', baseModel + '-' + newEffort);
-          };
-
-          return (
-            <div key={agent.id} className="bg-[#121110] border border-[#2a2620] rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-6 transition-colors hover:border-[#3d3730]">
-              <div className="flex-1">
-                <div className="flex items-center space-x-3 mb-1">
-                  <h3 className="text-lg font-bold text-[#e8b040]">{agent.name}</h3>
-                  <span className="text-[10px] uppercase tracking-widest font-bold text-[#8a7c60] bg-[#1c1815] px-2 py-0.5 rounded border border-[#2a2620]">{agent.role}</span>
-                </div>
-                <p className="text-sm text-[#8a7c60]">{agent.desc}</p>
-              </div>
-
-              <div className="flex items-center space-x-4 w-full md:w-auto">
-                <div className="flex flex-col space-y-1">
-                  <label className="text-[10px] font-bold text-[#6a5c40] uppercase tracking-wider">Provider</label>
-                  <select 
-                    value={conf.provider} 
-                    onChange={e => handleUpdate(agent.id, 'provider', e.target.value)}
-                    className="w-48 bg-[#1c1815] border border-[#2a2620] rounded-md p-2 text-sm text-[#c4b894] focus:outline-none focus:border-[#e8b040] custom-scrollbar"
-                  >
-                    {availableProviders.map(p => (
-                      <option key={p.id} value={p.id}>{p.name}</option>
-                    ))}
-                  </select>
-                </div>
+      <div className="space-y-10">
+        {[
+          { title: 'Engineering Team', agents: ['leo', 'alex', 'mia', 'sam'] },
+          { title: 'Comms Team', agents: ['ava', 'kai', 'nora'] },
+          { title: 'Global Systems', agents: ['triage'] }
+        ].map(group => (
+          <div key={group.title} className="space-y-4">
+            <h2 className="text-xl font-bold text-[#c4b894] border-b border-[#2a2620] pb-2 px-1 tracking-tight">{group.title}</h2>
+            <div className="space-y-4">
+              {group.agents.map(agentId => {
+                const agent = agentsList.find(a => a.id === agentId);
+                if (!agent) return null;
+                const conf = agentsConfig[agent.id] || { provider: 'gemini', model: agent.defaultModel };
                 
-                <div className="flex flex-col space-y-1 flex-1 md:w-48">
-                  <label className="text-[10px] font-bold text-[#6a5c40] uppercase tracking-wider">Model</label>
-                  <select 
-                    value={baseModel} 
-                    onChange={e => handleModelSelect(e.target.value)}
-                    className="w-full bg-[#1c1815] border border-[#2a2620] rounded-md p-2 text-sm text-[#c4b894] focus:outline-none focus:border-[#e8b040] custom-scrollbar"
-                  >
-                    {(providerModels[conf.provider] || []).map(m => (
-                      <option key={m.id} value={m.id}>{m.name}</option>
-                    ))}
-                    {!(providerModels[conf.provider] || []).find(m => m.id === baseModel) && (
-                       <option value={baseModel}>{baseModel}</option>
-                    )}
-                  </select>
-                </div>
+                let baseModel = conf.model || agent.defaultModel;
+                let effort = '';
+                let effortOptions: string[] = [];
 
-                <div className={`flex flex-col space-y-1 w-24 ${effortOptions.length === 0 ? 'invisible' : ''}`}>
-                  <label className="text-[10px] font-bold text-[#6a5c40] uppercase tracking-wider">Effort</label>
-                  <select 
-                    value={effort} 
-                    onChange={e => handleEffortSelect(e.target.value)}
-                    className="w-full bg-[#1c1815] border border-[#2a2620] rounded-md p-2 text-sm text-[#c4b894] focus:outline-none focus:border-[#e8b040] capitalize"
-                  >
-                    {effortOptions.map(opt => (
-                      <option key={opt} value={opt}>{opt}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+                if (conf.provider === 'gemini') {
+                  if (baseModel.includes('flash')) {
+                    effortOptions = ['low', 'medium', 'high'];
+                    if (baseModel.endsWith('-high')) { effort = 'high'; baseModel = baseModel.slice(0, -5); }
+                    else if (baseModel.endsWith('-medium')) { effort = 'medium'; baseModel = baseModel.slice(0, -7); }
+                    else if (baseModel.endsWith('-low')) { effort = 'low'; baseModel = baseModel.slice(0, -4); }
+                    else { effort = 'high'; } // Default fallback
+                  } else if (baseModel.includes('gemini-3.1-pro')) {
+                    effortOptions = ['low', 'high'];
+                    if (baseModel.endsWith('-high')) { effort = 'high'; baseModel = baseModel.slice(0, -5); }
+                    else if (baseModel.endsWith('-low')) { effort = 'low'; baseModel = baseModel.slice(0, -4); }
+                    else { effort = 'high'; }
+                  }
+                }
+
+                const handleModelSelect = (newBase: string) => {
+                   let finalModel = newBase;
+                   if (conf.provider === 'gemini') {
+                     if (newBase.includes('flash')) finalModel = newBase + '-high';
+                     else if (newBase.includes('gemini-3.1-pro')) finalModel = newBase + '-high';
+                   }
+                   handleUpdate(agent.id, 'model', finalModel);
+                };
+
+                const handleEffortSelect = (newEffort: string) => {
+                   handleUpdate(agent.id, 'model', baseModel + '-' + newEffort);
+                };
+
+                return (
+                  <div key={agent.id} className="bg-[#121110] border border-[#2a2620] rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-6 transition-colors hover:border-[#3d3730]">
+                    <div className="flex-1">
+                      <div className="flex items-center space-x-3 mb-1">
+                        <h3 className="text-lg font-bold text-[#e8b040]">{agent.name}</h3>
+                        <span className="text-[10px] uppercase tracking-widest font-bold text-[#8a7c60] bg-[#1c1815] px-2 py-0.5 rounded border border-[#2a2620]">{agent.role}</span>
+                      </div>
+                      <p className="text-sm text-[#8a7c60]">{agent.desc}</p>
+                    </div>
+
+                    <div className="flex items-center space-x-4 w-full md:w-auto">
+                      <div className="flex flex-col space-y-1">
+                        <label className="text-[10px] font-bold text-[#6a5c40] uppercase tracking-wider">Provider</label>
+                        <select 
+                          value={conf.provider} 
+                          onChange={e => handleUpdate(agent.id, 'provider', e.target.value)}
+                          className="w-48 bg-[#1c1815] border border-[#2a2620] rounded-md p-2 text-sm text-[#c4b894] focus:outline-none focus:border-[#e8b040] custom-scrollbar"
+                        >
+                          {availableProviders.map(p => (
+                            <option key={p.id} value={p.id}>{p.name}</option>
+                          ))}
+                        </select>
+                      </div>
+                      
+                      <div className="flex flex-col space-y-1 flex-1 md:w-48">
+                        <label className="text-[10px] font-bold text-[#6a5c40] uppercase tracking-wider">Model</label>
+                        <select 
+                          value={baseModel} 
+                          onChange={e => handleModelSelect(e.target.value)}
+                          className="w-full bg-[#1c1815] border border-[#2a2620] rounded-md p-2 text-sm text-[#c4b894] focus:outline-none focus:border-[#e8b040] custom-scrollbar"
+                        >
+                          {(providerModels[conf.provider] || []).map(m => (
+                            <option key={m.id} value={m.id}>{m.name}</option>
+                          ))}
+                          {!(providerModels[conf.provider] || []).find(m => m.id === baseModel) && (
+                             <option value={baseModel}>{baseModel}</option>
+                          )}
+                        </select>
+                      </div>
+
+                      <div className={`flex flex-col space-y-1 w-24 ${effortOptions.length === 0 ? 'invisible' : ''}`}>
+                        <label className="text-[10px] font-bold text-[#6a5c40] uppercase tracking-wider">Effort</label>
+                        <select 
+                          value={effort} 
+                          onChange={e => handleEffortSelect(e.target.value)}
+                          className="w-full bg-[#1c1815] border border-[#2a2620] rounded-md p-2 text-sm text-[#c4b894] focus:outline-none focus:border-[#e8b040] capitalize"
+                        >
+                          {effortOptions.map(opt => (
+                            <option key={opt} value={opt}>{opt}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
 
       <div className="mt-8 flex items-center justify-between pt-6 border-t border-[#2a2620]">
