@@ -1408,6 +1408,7 @@ const SettingsView = ({ activeTab }: { activeTab: 'password' | 'apikeys' }) => {
             agents={officeAgents} setAgents={setOfficeAgents}
             sessionId={sessionId} setSessionId={setSessionId} isChatExpanded={isChatExpanded} setIsChatExpanded={setIsChatExpanded}
             directTarget={directTarget} setDirectTarget={setDirectTarget}
+            availableSessions={Object.keys(sessions)}
           />
         )}
         </div>
@@ -2800,7 +2801,8 @@ const OfficeView = ({
   addLiveActivity,
   agentProfiles,
   directTarget,
-  setDirectTarget
+  setDirectTarget,
+  availableSessions = []
 }: { 
   tasks: Task[]; setTasks: (tasks: Task[]) => void;
   messages: Array<{ sender: string; text: string; time: string; recipient?: string }>;
@@ -2818,6 +2820,7 @@ const OfficeView = ({
   agentProfiles: Record<string, TeamMember>;
   directTarget: string;
   setDirectTarget: (target: string) => void;
+  availableSessions?: string[];
 }) => {
   // directTarget lifted to parent
   const [activeTabCat, setActiveTabCat] = useState<'Teams'|'Agents'>('Teams');
@@ -2874,6 +2877,15 @@ const OfficeView = ({
     const msgLower = inputText.toLowerCase();
     
     // Simple session management
+    if (msgLower === '/session' || msgLower === '/sessions') {
+      setMessages(prev => [...prev, { 
+        sender: 'System', 
+        text: `Available sessions:\n${availableSessions.map(s => `- ${s}`).join('\n')}\n\nType /session <name> to switch.`, 
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) 
+      }]);
+      setInputText('');
+      return;
+    }
     if (msgLower.startsWith('/session ')) {
       const newSession = msgLower.split(' ')[1].trim();
       setSessionId(newSession);
