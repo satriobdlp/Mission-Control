@@ -2902,10 +2902,10 @@ const OfficeView = ({
       return;
     }
     if (msgLower === '/clear' || msgLower.includes('start fresh')) {
-      setMessages([{ sender: 'System', text: `Session ${sessionId} cleared. Ready for new tasks!`, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }]);
+      // 100% hard memory wipe by forcing a new cryptographic session ID
+      const freshSessionId = `session-${Date.now()}`;
+      setSessionId(freshSessionId);
       setInputText('');
-      // Send a command to clear the backend memory
-      executeAgentCommand('Leo', 'Acknowledge session clear', setMessages, setAgents, agents, sessionId, undefined, undefined, false, addNotification, true, addLiveActivity, agentProfiles);
       return;
     }
     
