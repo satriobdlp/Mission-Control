@@ -1066,7 +1066,15 @@ const SettingsView = ({ activeTab }: { activeTab: 'password' | 'apikeys' }) => {
 
   const [officeInputText, setOfficeInputText] = useState('');
   const [officeAgents, setOfficeAgents] = useState<Agent[]>(getInitialAgents().map((a: any) => ({ ...a, avatar: <AgentAvatar type="alex" /> })));
-  const [sessionId, setSessionId] = useState<string>('default-session');
+  const [directTarget, setDirectTarget] = useState<string>('Leo');
+  const [leoSessionId, setLeoSessionId] = useState<string>('default-leo-session');
+  const [avaSessionId, setAvaSessionId] = useState<string>('default-ava-session');
+  
+  const sessionId = directTarget === 'Leo' ? leoSessionId : avaSessionId;
+  const setSessionId = (newId: string | ((prev: string) => string)) => {
+    if (directTarget === 'Leo') setLeoSessionId(newId as string);
+    else setAvaSessionId(newId as string);
+  };
   
   const [agentProfiles, setAgentProfiles] = useState<Record<string, TeamMember>>(teamConfig);
   
@@ -2789,7 +2797,9 @@ const OfficeView = ({
   sessionId, setSessionId, isChatExpanded, setIsChatExpanded,
   addNotification,
   addLiveActivity,
-  agentProfiles
+  agentProfiles,
+  directTarget,
+  setDirectTarget
 }: { 
   tasks: Task[]; setTasks: (tasks: Task[]) => void;
   messages: Array<{ sender: string; text: string; time: string; recipient?: string }>;
@@ -2806,7 +2816,7 @@ const OfficeView = ({
   addLiveActivity: (agentName: string, text: string, type: 'activity' | 'comment' | 'status_change' | 'delegated') => void;
   agentProfiles: Record<string, TeamMember>;
 }) => {
-  const [directTarget, setDirectTarget] = useState<string>('Leo');
+  // directTarget lifted to parent
   const [activeTabCat, setActiveTabCat] = useState<'Teams'|'Agents'>('Teams');
   const chatEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
