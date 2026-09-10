@@ -1407,6 +1407,7 @@ const SettingsView = ({ activeTab }: { activeTab: 'password' | 'apikeys' }) => {
             inputText={officeInputText} setInputText={setOfficeInputText}
             agents={officeAgents} setAgents={setOfficeAgents}
             sessionId={sessionId} setSessionId={setSessionId} isChatExpanded={isChatExpanded} setIsChatExpanded={setIsChatExpanded}
+            directTarget={directTarget} setDirectTarget={setDirectTarget}
           />
         )}
         </div>
@@ -2815,6 +2816,8 @@ const OfficeView = ({
   addNotification: (title: string, msg: string, type?: 'agent' | 'success' | 'info') => void;
   addLiveActivity: (agentName: string, text: string, type: 'activity' | 'comment' | 'status_change' | 'delegated') => void;
   agentProfiles: Record<string, TeamMember>;
+  directTarget: string;
+  setDirectTarget: (target: string) => void;
 }) => {
   // directTarget lifted to parent
   const [activeTabCat, setActiveTabCat] = useState<'Teams'|'Agents'>('Teams');
