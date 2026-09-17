@@ -1131,6 +1131,30 @@ const SettingsView = ({ activeTab }: { activeTab: 'password' | 'apikeys' }) => {
     return () => clearInterval(interval);
   }, []);
 
+  // Poll backend for background activities (e.g. WhatsApp webhook triage)
+  const lastActivityIds = useRef(new Set<string>());
+  useEffect(() => {
+    const poll = async () => {
+      try {
+        const res = await fetch('/api/activities');
+        if (res.ok) {
+          const acts = await res.json();
+          acts.forEach((a: any) => {
+            if (!lastActivityIds.current.has(a.id)) {
+              lastActivityIds.current.add(a.id);
+              // Only add if it's within the last 10 seconds to avoid dumping old history on refresh
+              if (Date.now() - new Date(a.time).getTime() < 10000) {
+                 addLiveActivity(a.agentName, a.text, a.type);
+              }
+            }
+          });
+        }
+      } catch (e) {}
+    };
+    const interval = setInterval(poll, 2000);
+    return () => clearInterval(interval);
+  }, []);
+
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {

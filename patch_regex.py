@@ -3,10 +3,11 @@ import re
 with open('src/pages/api/execute.ts', 'r') as f:
     content = f.read()
 
-old_regex = """const pathRegex = /[a-zA-Z]:\\\\[^\\\\s"']+(?:\\\\s[^\\\\s"']+)*?(?=\\\\s|$|")/g;"""
-new_regex = """const pathRegex = /[a-zA-Z]:\\\\[a-zA-Z0-9\\s\\\\-_]+/g;"""
-
-content = content.replace(old_regex, new_regex)
+content = re.sub(
+    r'Output your internal thought process, then provide the solution\.',
+    r'Do not output any internal thought processes or meta-commentary, just provide the final response directly.',
+    content
+)
 
 with open('src/pages/api/execute.ts', 'w') as f:
     f.write(content)

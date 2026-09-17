@@ -163,5 +163,38 @@
     "userMessage": "jelaskan yg paket Starter",
     "agentReply": "Halo Wempy! Untuk paket Starter (Gratis), Anda akan mendapatkan fitur dasar \"Agentic Office\" yang mencakup:\n\n- 1 Agen AI (Leo sebagai Team Leader)\n- Sistem Manajemen Tugas (Kanban Task Management)\n- Penyimpanan Memori Lokal\n\nPaket ini sangat cocok jika Anda ingin mencoba cara kerja dasar agen AI kami dalam mengelola tugas tanpa biaya. Ada lagi yang bisa saya jelaskan?",
     "date": "2026-09-06T14:56:09.411Z"
+  },
+  {
+    "id": "1789617787655",
+    "name": "Ditha Andiyana",
+    "phone": "204702536995069",
+    "topic": "Mission Control Inquiry",
+    "status": "Leads",
+    "notes": "",
+    "userMessage": "ini mau beli dlu",
+    "agentReply": "Halo Ditha! Tentu, kami memiliki tiga pilihan paket untuk Mission Control:\n\n1. Starter (Gratis): Fitur dasar dengan 1 Agen AI (Leo), manajemen tugas, dan memori lokal.\n2. Pro ($49/bulan): Akses penuh ke semua agen AI, integrasi WhatsApp, sistem CRM, dan memori tingkat lanjut.\n3. Enterprise (Harga Khusus): Agen tak terbatas, dukungan prioritas, dan integrasi kustom (seperti Salesforce/HubSpot).\n\nPaket mana yang ingin Anda coba atau beli saat ini?",
+    "date": "2026-09-17T04:03:07.655Z"
+  },
+  {
+    "id": "1789617807685",
+    "name": "Ditha Andiyana",
+    "phone": "204702536995069",
+    "topic": "Mission Control Inquiry",
+    "status": "Leads",
+    "notes": "",
+    "userMessage": "paketanmu harganya berapa sayang?",
+    "agentReply": "Halo Ditha! Berikut adalah harga paket Mission Control:\n\n1. Starter: Gratis \n2. Pro: $49/bulan\n3. Enterprise: Harga khusus menyesuaikan kebutuhan\n\nApakah Anda ingin mencoba paket Starter yang gratis terlebih dahulu, atau ingin langsung berlangganan paket Pro?",
+    "date": "2026-09-17T04:03:27.685Z"
+  },
+  {
+    "id": "1789617808681",
+    "name": "Ditha Andiyana",
+    "phone": "204702536995069",
+    "topic": "Mission Control Inquiry",
+    "status": "Leads",
+    "notes": "",
+    "userMessage": "paketannya harga berapa?",
+    "agentReply": "Halo Ditha! Berikut adalah harga untuk paket Mission Control:\n\n1. Starter: Gratis\n2. Pro: $49/bulan\n3. Enterprise: Harga khusus menyesuaikan kebutuhan Anda\n\nApakah Anda tertarik untuk mencoba paket Starter terlebih dahulu, atau ingin langsung berlangganan paket Pro?",
+    "date": "2026-09-17T04:03:28.681Z"
   }
 ]
