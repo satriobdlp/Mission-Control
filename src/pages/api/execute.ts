@@ -113,6 +113,9 @@ You MUST include at least one <ACTIVITY> and one <COMMENT> in your response to p
       args.push('--continue');
     }
     
+    // Bypass Antigravity core identity to allow SOUL.md personas to work
+    args.push('--slim');
+    
     // Isolate agent memories by appending their name to the session ID
     args.push('--conversation', `${sessionId}-${agentName.toLowerCase()}`);
 
