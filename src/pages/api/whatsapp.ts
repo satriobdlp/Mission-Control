@@ -52,6 +52,11 @@ Message: "${safeText}"`;
     
     if (triageOutput.toUpperCase().startsWith('NO')) {
       console.log(`[Webhook] Ava Triage NO: Message ignored as spam or unrelated.`);
+      fetch('http://localhost:3000/api/activities', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ agentName: 'Ava', text: `Classified as Spam or Unrelated. Ignoring message.`, type: 'activity' })
+      }).catch(()=>{});
       return;
     }
 
@@ -193,6 +198,11 @@ ${chatHistory}CURRENT CLIENT MESSAGE: "${safeText}"`;
     });
 
     console.log(`[Webhook] Successfully sent ${delegateAgent}'s reply to ${remoteJid}`);
+    fetch('http://localhost:3000/api/activities', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ agentName: delegateAgent, text: `Successfully sent reply to ${pushName || remoteJid}`, type: 'status_change' })
+    }).catch(()=>{});
 
   } catch (error: any) {
     console.error('[Webhook] Error processing WhatsApp message:', error.message);
