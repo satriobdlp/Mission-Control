@@ -2912,10 +2912,8 @@ const OfficeView = ({
   const chatContainerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!chatContainerRef.current) return;
-    const { scrollHeight, scrollTop, clientHeight } = chatContainerRef.current;
-    if (scrollHeight - scrollTop <= clientHeight + 150) {
-      chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }
+    // Unconditionally scroll to bottom on new messages to fix the height calculation bug
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isChatExpanded]);
   const wsRef = useRef<WebSocket | null>(null);
 
