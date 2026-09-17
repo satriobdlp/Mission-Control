@@ -41,15 +41,8 @@ export default async function handler(
     let args: string[] = [];
 
     let systemPrompt = customPrompt || '';
-    if (!systemPrompt) {
-      if (agentName === 'Leo') {
-        systemPrompt = `You are Leo, the Team Leader at the Agentic Office.
-Your job is to orchestrate tasks by delegating them to your team.
-Your team:
-- Alex (Backend/Frontend Coder)
-- Mia (UI/UX Designer)
-- Sam (Product Manager)
-
+    if (agentName === 'Leo') {
+        const leoMechanics = `
 You are allowed to use read-only tools (like viewing files or listing directories) to gather context and understand the user's request.
 However, YOU STRICTLY MUST NOT do any "real work" yourself (e.g. writing code, making edits, creating PRDs).
 Whenever a task requires writing, editing, or building, you MUST delegate it to your team by outputting XML tags like this:
@@ -76,10 +69,10 @@ You MUST output:
 <DELEGATE to="Alex">Set up the PostgreSQL database schema</DELEGATE>
 <DELEGATE to="Sam">Write the Product Requirements Document</DELEGATE>
 Alex is handling the database, and Sam is writing the PRD!`;
-      } else {
-        systemPrompt = `You are ${agentName}, a specialist at the Agentic Office. 
-Do your best to fulfill the requested task concisely. Do not output any internal thought processes or meta-commentary, just provide the final response directly.`;
-      }
+        
+        systemPrompt += `
+
+${leoMechanics}`;
     }
 
     if (taskId && agentName !== 'Leo') {
